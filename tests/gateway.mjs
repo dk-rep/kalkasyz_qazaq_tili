@@ -2,6 +2,7 @@ import {randomBytes,createHash} from 'node:crypto';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {dirname,join} from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 
@@ -30,8 +31,11 @@ test('Owner-only Site serves static pages, isolates credentials and blocks cross
   }]}));
   t.after(()=>mf.dispose());
   const db=await mf.getD1Database('DB','private');
-  for(const statement of readFileSync('drizzle/0000_review_access.sql','utf8').split('--> statement-breakpoint')) {
-    await db.prepare(statement.trim()).run();
+  const directory=process.env.PRIVATE_BUILD ? join(dirname(process.env.PRIVATE_BUILD),'../drizzle') : 'drizzle';
+  const {entries}=JSON.parse(readFileSync(join(directory,'meta/_journal.json'),'utf8'));
+  for(const migration of entries){
+    const sql=readFileSync(join(directory,migration.tag+'.sql'),'utf8');
+    for(const statement of sql.split('--> statement-breakpoint')) await db.prepare(statement.trim()).run();
   }
   const get=(path,headers={})=>mf.dispatchFetch(site+path,{headers});
   const data=JSON.stringify({action:'reject',id:'m2',revision:1});
