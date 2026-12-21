@@ -7,6 +7,8 @@ const dom=new JSDOM(fs.readFileSync(process.argv[2],'utf8'),{url:'file:///Kalkas
 const doc=dom.window.document;
 console.log(doc.title,doc.querySelector('#count').textContent,doc.querySelectorAll('.card').length);
 assert.equal(doc.querySelectorAll('.card').length,12);
+assert(doc.querySelector('.brand img').src.startsWith('data:image/svg+xml;base64,'));
+assert.equal(doc.querySelector('link[rel=icon]').href,doc.querySelector('.brand img').src);
 assert(doc.querySelector('.cover-photo img').src.startsWith('data:image/webp;base64,'));
 assert(doc.querySelector('#author-page').content.querySelector('.author-photo img').src.startsWith('data:image/jpeg;base64,'));
 assert(!doc.querySelector('style').textContent.match(/underline|line-through|ink-stroke/));
