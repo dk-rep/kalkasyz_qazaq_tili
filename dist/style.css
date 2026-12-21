@@ -69,7 +69,7 @@ nav a[aria-current],.save-nav[aria-current]{color:var(--blue);font-weight:680;fo
 #theme{margin-right:-10px;width:44px;height:44px}
 #theme svg{width:20px;height:20px}
 #menubtn{display:none}
-.primary,.secondary,.apply{justify-content:center;gap:9px;min-height:46px;line-height:1.3;border-radius:var(--radius);font-weight:570;letter-spacing:-.01em;padding:12px 21px;text-align:center}
+.primary,.secondary{justify-content:center;gap:9px;min-height:46px;line-height:1.3;border-radius:var(--radius);font-weight:570;letter-spacing:-.01em;padding:12px 21px;text-align:center}
 .primary{background:var(--primary);color:#fff}
 .primary:hover:not(:disabled){background:var(--darkBlue);color:#fff;text-decoration:none}
 .secondary{color:var(--text);background:var(--surface);border:1px solid var(--line)}
@@ -78,7 +78,8 @@ nav a[aria-current],.save-nav[aria-current]{color:var(--blue);font-weight:680;fo
 .actions{flex-wrap:wrap;gap:12px}
 .actions.split{justify-content:space-between}
 .centered{justify-content:center}
-.hero,.intro{isolation:isolate;position:relative;z-index:2;text-align:center;background:var(--hero);color:var(--ink);border-bottom:1px solid var(--line)}
+.hero,.intro{isolation:isolate;position:relative;z-index:2;text-align:center;color:var(--ink);border-bottom:1px solid var(--line)}
+.hero{background:var(--hero)}
 .heading-copy,.search-dock{display:contents}
 /* The photo stays with the title when the mobile search field sticks. */
 .cover-photo{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;user-select:none}
@@ -87,7 +88,6 @@ nav a[aria-current],.save-nav[aria-current]{color:var(--blue);font-weight:680;fo
 .book-entries{position:absolute;left:2.25%;top:10%;width:16.4%;height:80%;overflow:visible;transform:rotate(10deg);color:#241c15;fill:currentColor;font:475 17.5px var(--serif);letter-spacing:-.025em}
 .book-entries .headword{font-weight:700;font-size:26px}
 .book-entries .usage{font-size:16.3px;font-style:italic}
-.intro .cover-photo{opacity:.22}
 [data-theme=dark] .cover-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#081a315c 16%,#0e2340f2 26% 75%,#081a315c 89%)}
 .hero-inner{padding-block:clamp(42px,4vw,64px) clamp(32px,3vw,48px)}
 .hero h1{font-size:clamp(3rem,4.85vw,4.45rem);font-weight:600;color:var(--ink);line-height:1.16;letter-spacing:-.04em}
@@ -180,7 +180,6 @@ nav a[aria-current],.save-nav[aria-current]{color:var(--blue);font-weight:680;fo
 :is(.intro,.about,.source) a .icon{margin-right:4px;vertical-align:-.12em}
 /* Archive index. The date is a left rail on wide screens and sits beside
    the two actions on narrow screens. The whole preview opens the post. */
-main:has(.archive-results) .intro .cover-photo{opacity:.48}
 .archive-results{--wrap:1056px}
 .archive-results .section-heading{margin-right:auto}
 .year-label{white-space:nowrap;min-width:156px}
@@ -239,13 +238,18 @@ main:has(.archive-results) .intro .cover-photo{opacity:.48}
 .privacy{font-size:.92rem;text-align:center;color:var(--muted);margin-top:13px}
 #suggestions .panel-top{margin-bottom:14px}
 .suggestion-list{max-height:565px;overflow:auto;scrollbar-width:thin}
-.suggestion{margin-top:18px;border-top:1px solid var(--line);padding-top:17px}
-.suggestion>[data-action=locate]{text-align:left;font:italic 500 1.15rem/1.4 var(--serif);color:var(--sub)}
-.suggestion>[data-action=locate]:hover{color:var(--blue)}
-.suggestion p,.explain p{margin-block:9px 15px}
-.apply{font-size:.98rem;text-align:left;color:var(--mint);min-height:40px;padding:10px 14px;background:var(--mint-bg);overflow-wrap:anywhere}
-.apply:hover{box-shadow:inset 0 0 0 1px var(--mint)}
-.suggestion .text-btn{font-size:.9rem}
+.suggestion{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}
+.suggestion-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;column-gap:16px}
+.suggestion-heading button{min-height:44px}
+.suggestion [data-action=locate]{text-align:left;font:italic 500 1.15rem/1.4 var(--serif);color:var(--ink);overflow-wrap:anywhere}
+.suggestion [data-action=locate]:hover{color:var(--blue)}
+.suggestion .text-btn{font-size:.9rem;font-weight:500}
+.suggestion p{margin-block:2px 6px}
+.suggestion button:focus-visible{outline-offset:-3px}
+.apply{width:100%;min-height:44px;padding:9px 4px;gap:10px;text-align:left;color:var(--blue);font-weight:550;line-height:1.45;overflow-wrap:anywhere}
+.apply+.apply{border-top:1px solid var(--line)}
+.apply:is(:hover,:focus-visible,:active){color:var(--link-hover);background:var(--pale)}
+.explain p{margin-block:9px 15px}
 .quiz-wrap{max-width:735px;margin-block:40px 65px}
 .quiz-panel{padding:0}
 .quiz-head{color:var(--muted);font-size:.97rem;font-weight:510}
@@ -306,6 +310,7 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(3px)}
 .modal-variants .long{grid-template-columns:1fr;gap:10px}
 .note{margin:16px 0}
 .note h3,.about h3{margin-bottom:8px}
+.usage-example{font:italic 500 1.115rem/1.6 var(--serif);color:var(--ink)}
 .about p{margin-bottom:16px}
 .about h3,.about p:first-child{margin-top:18px}
 blockquote{border-left:2px solid var(--blue);padding:6px 0 6px 16px;font:italic 500 1.115rem/1.6 var(--serif)}
@@ -476,11 +481,9 @@ footer{border-top:1px solid var(--line);background:var(--faint)}
  .iconbtn{width:44px;height:44px}
  /* The search field uses main as its sticky container, including past the title. */
  .hero,.hero-inner,.intro.with-search,.intro.with-search>.wrap{display:contents}
- .hero .heading-copy,.with-search .heading-copy{display:block;isolation:isolate;position:relative;background:var(--hero);padding:24px var(--gutter) 10px}
- .intro .cover-photo{display:none}
+ .hero .heading-copy,.with-search .heading-copy{display:block;isolation:isolate;position:relative;padding:24px var(--gutter) 10px}
  main:has(.archive-results) .intro .heading-copy{padding-block:20px 14px}
- main:has(.archive-results) .intro .cover-photo{display:block;mask-image:linear-gradient(#000 64%,transparent)}
- .hero .heading-copy{width:100%;padding-block:clamp(17px,4.7vw,28px)}
+ .hero .heading-copy{width:100%;background:var(--hero);padding-block:clamp(17px,4.7vw,28px)}
  .hero .cover-photo{z-index:0}
  .hero .cover-photo img{position:absolute;inset:0}
  .search-dock{display:block;position:sticky;top:0;z-index:5;background:var(--hero);padding:10px var(--gutter);padding-top:max(10px,env(safe-area-inset-top))}
@@ -495,7 +498,7 @@ footer{border-top:1px solid var(--line);background:var(--faint)}
  .searchbox input::placeholder{font-size:.945rem}
  .examples{background:var(--hero);padding:0 var(--gutter) 10px;font-size:.875rem;gap:14px;margin:-4px 0 0;border-bottom:1px solid var(--line)}
  .examples button{min-height:44px}
- .with-search .search-dock{padding-bottom:18px;border-bottom:1px solid var(--line)}
+ .with-search .search-dock{background:var(--paper);padding-bottom:18px;border-bottom:1px solid var(--line)}
  #matches{max-height:min(52svh,var(--available,52svh));box-shadow:0 16px 32px #0d213533;touch-action:pan-y pinch-zoom}
  #matches [role=option]{padding:12px 7px;min-height:48px;display:grid;align-items:center}
  #matches .variant{font-size:.98rem;gap:7px}

@@ -12,8 +12,7 @@ const cats={lexical:['Сөз қолданысы','BookOpen'],phrase:['Сөз т�
 const mediaLabels={photo:'Сурет',video:'Бейне',audio:'Аудио',document:'Құжат',web_page:'Сілтеме',sticker:'Стикер',poll:'Сауалнама',other:'Медиа'};
 const titles={dictionary:'Сөздік',saved:'Сақталғандар',check:'Мәтінді тексеру',archive:'Мұрағат',quiz:'Жаттығу',author:'Жоба авторы',support:'Қолдау'};
 const main=$('main'),dialog=$('#detail'),pickerPanel=$('#picker-panel');
-const hero=$('.hero').cloneNode(true);
-const headingArt=$('.cover-photo',hero).outerHTML;
+const hero=$('#dictionary-page').content.querySelector('.hero');
 const read=(k,fallback)=>{try{return JSON.parse(localStorage.getItem('kk-'+k))??fallback}catch{return fallback}};
 const write=(k,v)=>{try{localStorage.setItem('kk-'+k,JSON.stringify(v));return true}catch{return false}};
 const saved=new Set(read('saved',[]));
@@ -536,7 +535,7 @@ pickerPanel.addEventListener('keydown',e=>{
   focusChoice(options[next]);
 });
 function intro(title,subtitle='',extra=''){
-  return `<section class="intro${extra?' with-search':''}"><div class="wrap"><div class="heading-copy">${headingArt}<h1>${title}</h1>${subtitle?`<p>${subtitle}</p>`:''}</div>${extra?`<div class="search-dock">${extra}</div>`:''}</div></section>`;
+  return `<section class="intro${extra?' with-search':''}"><div class="wrap"><div class="heading-copy"><h1>${title}</h1>${subtitle?`<p>${subtitle}</p>`:''}</div>${extra?`<div class="search-dock">${extra}</div>`:''}</div></section>`;
 }
 function browsePage() {
   if(posting()&&postMap)checkUpdates();
@@ -776,7 +775,7 @@ function openDetail(key,reviewed=false) {
     const excerpt=`<div class="modal-variants">${comparison(d)}</div>
       ${d.good.length>1?`<p><b>Басқа нұсқалар</b><br>${d.good.slice(1).map(esc).join(' · ')}</p>`:''}
       ${d.why?`<div class="note"><h3>Неліктен?</h3><p>${esc(d.why)}</p></div>`:''}
-      ${d.example?`<blockquote>${esc(d.example)}</blockquote>`:''}
+      ${d.example?d.id.startsWith('vf')?`<div class="note"><h3>Мысал</h3><p class="usage-example">${esc(d.example)}</p></div>`:`<blockquote>${esc(d.example)}</blockquote>`:''}
       ${d.ru?`<div class="note"><h3>Орысша нұсқасы</h3><p lang="ru">${esc(d.ru)}</p></div>`:''}
       <div class="source"><div>${external(telegram(d.post),'@kalkastop')} · №${d.post}</div>
       <details class="context" data-id="${d.post}" ${d.why?'':'open'}><summary>Автордың жазбасы</summary><div class="source-inner"></div></details></div>
@@ -903,6 +902,18 @@ function paintHighlights(){
   overlay.append(lines);
   syncHighlights();
 }
+function suggestionRow(item,i){
+  const note=item.remove?'Бастауыш та, баяндауыш та зат есім болса, бұл тіркесті алып тастап, арасына сызықша қойыңыз.':item.d.why;
+  const choices=item.remove?['Тіркесті алып тастау']:item.suggestions;
+  return `<div class="suggestion">
+    <div class="suggestion-heading">
+      <button data-action="locate" data-key="${i}" title="Мәтіннен көрсету">${esc(item.source)}</button>
+      <button class="text-btn" data-action="open" data-key="${item.d.id}" aria-haspopup="dialog">${item.d.why?'Түсіндірме':'Автордың жазбасы'}</button>
+    </div>
+    ${note?`<p>${esc(note)}</p>`:''}
+    ${choices.map((s,j)=>`<button class="apply" data-action="apply" data-key="${i}" data-variant="${j}">${ico('ArrowRight',17)}${esc(s)}</button>`).join('')}
+  </div>`;
+}
 function updateCheck(){
   $('#length').textContent=num(drafts.length)+' / 15 000';
   $('#check').disabled=!drafts.trim();
@@ -916,11 +927,9 @@ function updateCheck(){
     return;
   }
   box.innerHTML=`<div class="panel-top"><h2>Ұсыныстар (${num(found.length)})</h2></div>
-    <p class="muted">Сөйлемнің мағынасына сай келетін нұсқаны таңдаңыз.</p><div class="suggestion-list">${found.slice(0,30).map((item,i)=>`
-    <div class="suggestion"><button data-action="locate" data-key="${i}" title="Мәтіннен көрсету">${esc(item.source)}</button>
-    <p>${esc(item.remove?'Бастауыш та, баяндауыш та зат есім болса, бұл тіркесті алып тастап, арасына сызықша қойыңыз.':item.d.why||'Қолданылу үлгісін автордың жазбасынан қараңыз.')}</p>
-    <div class="actions">${(item.remove?['Тіркесті алып тастау']:item.suggestions).map((s,j)=>`<button class="apply" data-action="apply" data-key="${i}" data-variant="${j}">${ico('Check',16)}${esc(s)}</button>`).join('')}
-    <button class="text-btn" data-action="open" data-key="${item.d.id}">Түсіндірме</button></div></div>`).join('')}</div>${found.length>30?'<p class="muted">Алғашқы 30 тіркес көрсетілді. Түзеткен сайын келесі ұсыныстар шығады.</p>':''}`;
+    <p class="muted">Сөйлемнің мағынасына сай келетін нұсқаны таңдаңыз.</p>
+    <div class="suggestion-list">${found.slice(0,30).map(suggestionRow).join('')}</div>
+    ${found.length>30?'<p class="muted">Алғашқы 30 тіркес көрсетілді. Түзеткен сайын келесі ұсыныстар шығады.</p>':''}`;
 }
 function changeText(next,show=false) {
   if(drafts!==next)undoStack=[...undoStack.slice(-25),drafts];

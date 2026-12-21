@@ -105,6 +105,18 @@ for(const width of [320,360,375,390,412,415,416,430,480,540,600,680,681,736,737,
  assert(!menu.open);
  assert.notEqual(prop(':root','overflow'),'hidden');
  console.log(width,'dock',pinned,'filters',mode,'chips',chips,'pairs',layout,prop('.card .pair','gridTemplateColumns'));
+ w.history.replaceState(null,'','#check');
+ w.dispatchEvent(new w.HashChangeEvent('hashchange'));
+ assert.equal($('.cover-photo'),null);
+ $('[data-action=sample]').click();
+ assert.equal(prop('.apply','minHeight'),'44px');
+ assert.equal(prop('.apply','width'),'100%');
+ assert.equal(prop('.suggestion-heading','flexWrap'),'wrap');
+ assert.equal(prop('.suggestion [data-action=open]','minHeight'),'44px');
+ w.history.replaceState(null,'','#archive');
+ w.dispatchEvent(new w.HashChangeEvent('hashchange'));
+ assert.equal($('.cover-photo'),null);
+ assert.equal(prop('.search-dock','position'),pinned);
  w.history.replaceState(null,'','#support');
  w.dispatchEvent(new w.HashChangeEvent('hashchange'));
  assert.equal(prop('.support-qr','display'),width>1000?'block':'none');

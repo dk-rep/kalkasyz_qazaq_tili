@@ -21,7 +21,7 @@ doc.querySelector('a[href="#archive"]').click();
 setTimeout(()=>{
   console.log(doc.querySelector('#count').textContent,doc.querySelector('.post-title').textContent);
   assert.equal(doc.querySelectorAll('.post-card').length,12);
-  assert(doc.querySelector('.intro .cover-photo img').src.startsWith('data:image/webp;base64,'));
+  assert.equal(doc.querySelector('.cover-photo'),null);
   assert(doc.querySelector('.thumb img').src.startsWith('data:image/jpeg;base64,'));
   assert.equal(errors.length,0);
   dom.window.close();
