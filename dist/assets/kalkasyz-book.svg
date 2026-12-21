@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 72" fill="#104ABC">
+  <title>Кітап пен қалам</title>
+  <style>@media (prefers-color-scheme:dark){svg{fill:#74A9FF}g{fill:#B8DCFF}}</style>
+  <path d="M1 22C13 20 30 23 37 34Q34 42 28 48Q35 57 37.6 66V52.1A3.5 3.5 0 1 1 40.4 52.1V66Q44 54 50 48Q44 42 41 34C55 25 69 34 79 24L72 63C62 59 46 62 39 70C31 62 15 59 5 63Z"/>
+  <g fill="#4186F3">
+    <path d="M36 27C42 7 63 14 72 1L71.7 9C71.2 19 48 12 36 27Z"/>
+    <path d="M39 32C46 15 65 23 76 13L75 20C74 28 55 21 39 32Z"/>
+  </g>
+</svg>
