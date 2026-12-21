@@ -1,0 +1,25 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "kalkasyz-qazaq-tili",
+	"main": "worker/index.mjs",
+	"compatibility_date": "2026-12-17",
+	"observability": {
+		"enabled": true
+	},
+	"keep_vars": true,
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS"
+	},
+	"triggers": {
+		"crons": [
+			"*/30 * * * *"
+		]
+	},
+	"kv_namespaces": [
+		{
+			"binding": "ARCHIVE",
+			"id": "6e6d53d8c5b84a9ca4b74b97981c4516"
+		}
+	]
+}

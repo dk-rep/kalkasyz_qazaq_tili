@@ -4,7 +4,7 @@ const {once}=require('node:events');
 const {setImmediate:tick}=require('node:timers/promises');
 const {JSDOM,VirtualConsole}=require('jsdom');
 const resource=name=>fs.readFileSync(path.join(__dirname,'../dist',name),'utf8');
-const raw='https://raw.githubusercontent.com/dk-rep/kalkasyz_qazaq_tili/main/dist/';
+const raw='https://kalkasyz-qazaq-tili.dkassimbekov.workers.dev/api/';
 const feedURL=raw+'data/updates.json',photoURL=raw+'assets/channel/4665.jpg';
 const post={id:4664,date:'2026-12-22',text:'Жаңа жазба',media:'',local:false};
 const photo={id:4665,date:'2027-01-02',text:'Сынақтаңба <b>мәтін</b> & сурет',media:'photo',local:true};
@@ -37,7 +37,7 @@ function clock(w){
   };
 }
 
-async function launch(t,reply,hash='#archive',useClock=false){
+async function launch(t,reply,hash='#archive',useClock=false,cached=[]){
   const events=[],requests=[],vc=new VirtualConsole();
   vc.on('jsdomError',e=>events.push(e));
   const dom=new JSDOM(resource('index.html'),{
@@ -49,12 +49,15 @@ async function launch(t,reply,hash='#archive',useClock=false){
     assert(requests.length,'Archive must request the updates feed');
     for(const url of requests)assert.equal(url.origin+url.pathname,feedURL);
   });
+  w.localStorage.setItem('kk-archive-cache',JSON.stringify(cached));
   w.matchMedia=()=>({matches:false});
   w.scrollTo=()=>{};
   w.Element.prototype.scrollIntoView=()=>{};
   w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
   w.HTMLDialogElement.prototype.close=function(){this.open=false};
-  w.fetch=async input=>{
+  w.fetch=async (input,options)=>{
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.referrerPolicy,'no-referrer');
     requests.push(new URL(input.url||input,w.location.href));
     return reply(requests.length);
   };
@@ -139,6 +142,7 @@ test('The visible archive refreshes within five minutes and repeated feed items 
 for(const [failure,reply] of [
   ['offline',()=>{throw new TypeError('Offline')}],
   ['HTTP failure',()=>new Response(JSON.stringify([photo]),{status:503})],
+  ['duplicate ID',()=>json([post,post])],
   ['invalid JSON',()=>new Response('not JSON')],
   ['wrong shape',()=>json({posts:[photo]})],
   ['invalid record',()=>json([{...photo,id:'4665',date:'invalid'}])]
@@ -152,3 +156,21 @@ for(const [failure,reply] of [
     assert.equal($('.post-title .thumb img').getAttribute('src'),'assets/channel/4663.jpg');
   });
 }
+
+test('Posts saved from Cloudflare can still be searched during an outage',async t=>{
+  const {ids,count,search,$}=await launch(t,()=>new Response(null,{status:503}),'#archive',false,[photo,post]);
+  assert.deepEqual(ids().slice(0,3),[4665,4664,4663]);
+  assert.equal(count(),4535);
+  search('Жаңа жазба');
+  assert.equal(ids()[0],4664);
+  assert.equal($('.post-copy').textContent,post.text);
+});
+
+test('A corrected caption is reindexed without a second entry',async t=>{
+  const edited={...photo,text:'Түзетілгенмәтін'};
+  const {ids,count,search,$}=await launch(t,()=>json([edited,post]),'#archive',false,[photo,post]);
+  assert.equal(count(),4535);
+  search('Түзетілгенмәтін');
+  assert.deepEqual(ids(),[4665]);
+  assert.equal($('.post-copy').textContent,edited.text);
+});

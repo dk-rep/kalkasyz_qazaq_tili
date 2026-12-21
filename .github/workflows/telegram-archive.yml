@@ -1,15 +1,6 @@
 name: Sync Telegram archive
 on:
-  schedule:
-    - cron: '17,47 * * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/telegram-archive.yml
-      - scripts/channel.py
-      - scripts/sync_archive.py
-      - tests/test_sync_archive.py
 
 permissions:
   contents: write

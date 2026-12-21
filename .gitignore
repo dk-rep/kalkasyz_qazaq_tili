@@ -4,3 +4,7 @@ __pycache__/
 *.tar
 *.zip
 .DS_Store
+
+.wrangler/
+.dev.vars*
+.env*

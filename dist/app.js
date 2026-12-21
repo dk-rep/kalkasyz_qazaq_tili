@@ -116,8 +116,9 @@ function toggleSave(key) {
   syncSaved();
   feedback(!ok?'Тек осы бет ашық тұрғанда сақталады':saved.has(key)?'Сақталды':'Сақталғандардан алынды');
 }
-// GitHub Actions publishes data independently of the hosted static site.
-const updateRoot='https://raw.githubusercontent.com/dk-rep/kalkasyz_qazaq_tili/main/dist/';
+// Cloudflare publishes one cumulative snapshot above the bundled archive.
+const updateRoot=['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+  ? '/api/' : 'https://kalkasyz-qazaq-tili.dkassimbekov.workers.dev/api/';
 const refreshPeriod=5*60*1000;
 let archiveBase=0,updatesPending=null,checkedAt=0;
 function mergeUpdates(rows) {
