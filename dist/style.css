@@ -82,10 +82,13 @@ nav a[aria-current]{font-weight:700}
 .heading-copy,.search-dock{display:contents}
 /* The photo stays with the title when the mobile search field sticks. */
 .cover-photo{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;user-select:none}
-/* Keep the book and pen either side of the centered title. */
-.cover-photo img{width:108%;max-width:none;height:100%;margin-left:-8%;object-fit:cover;object-position:50% 56%}
+/* The type fits the visible page independently of the vertical photo crop. */
+.cover-photo img{width:103%;max-width:none;height:100%;margin-left:-3%;object-fit:cover;object-position:50% 55%}
+.book-entries{position:absolute;left:2.25%;top:10%;width:16.4%;height:80%;overflow:visible;transform:rotate(10deg);color:#241c15;fill:currentColor;font:475 17.5px var(--serif);letter-spacing:-.025em}
+.book-entries .headword{font-weight:700;font-size:26px}
+.book-entries .usage{font-size:16.3px;font-style:italic}
 .intro .cover-photo{opacity:.22}
-[data-theme=dark] .cover-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#081a314d,#0e2340f2 25% 75%,#081a314d)}
+[data-theme=dark] .cover-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#081a315c 16%,#0e2340f2 26% 75%,#081a315c 89%)}
 .hero-inner{padding-block:clamp(42px,4vw,64px) clamp(32px,3vw,48px)}
 .hero h1{font-size:clamp(3rem,4.85vw,4.45rem);font-weight:600;color:var(--ink);line-height:1.16;letter-spacing:-.04em}
 .hero h1 span{white-space:nowrap}
@@ -355,7 +358,7 @@ footer{border-top:1px solid var(--line);background:var(--faint)}
 @media(max-width:1000px){
  nav{gap:clamp(14px,2vw,20px)}
  .save-nav>span{display:none}.save-nav{gap:6px}
- .hero-inner{padding-block:30px}.hero h1{font-size:5vw}
+ .hero-inner{padding-block:30px}.hero h1{font-size:4.65vw}
  .intro p{font-size:1.025rem;max-width:72vw}
  .hero .searchbox,.intro .searchbox{margin-top:20px}
  .searchbox{gap:9px;min-height:56px;padding-left:17px}.searchbox .primary{min-width:90px;min-height:54px}

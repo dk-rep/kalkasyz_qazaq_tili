@@ -50,6 +50,9 @@ w.document.head.append=(script)=>{
  assert.equal(count('.card'),12);
  assert.equal(count('.chip'),8);
  assert.equal(count('.hero .searchbox .primary'),1);
+ const headings=Array.from(w.document.querySelectorAll('.hero .book-entries .headword'));
+ assert.deepEqual(headings.map(h=>h.textContent),['Талап','Талдау','Таным','Тіл','Тілек','Тіркес']);
+ assert.equal(headings.find(h=>h.textContent==='Тілек').nextElementSibling.textContent,'Ықылас, ниет.');
  assert.equal(count('[data-icon]'),0);
  assert.equal(count('.card .citation'),12);
  for(const el of w.document.querySelectorAll('.card')){
