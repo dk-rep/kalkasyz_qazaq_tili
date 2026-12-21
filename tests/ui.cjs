@@ -122,10 +122,18 @@ w.document.head.append=(script)=>{
  w.innerWidth=375;
  focusClick('#menubtn');
  assert.equal($('#menubtn').getAttribute('aria-expanded'),'true');
+ assert.equal($('#menubtn span').textContent,'Жабу');
  expectFocus('#nav a[href="#check"][aria-current="page"]');
  w.document.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
  assert.equal($('#menubtn').getAttribute('aria-expanded'),'false');
+ assert.equal($('#menubtn span').textContent,'Мәзір');
  expectFocus('#menubtn');
+ focusClick('#menubtn');
+ click('#nav');
+ assert(!$('#nav').classList.contains('expanded'));
+ focusClick('#menubtn');
+ $('#editor').focus();
+ assert(!$('#nav').classList.contains('expanded'));
  w.innerWidth=desktopWidth;
  perform('sample');
  assert.equal(count('.suggestion'),2);

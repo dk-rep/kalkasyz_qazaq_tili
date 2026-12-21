@@ -58,13 +58,20 @@ function themeIcon() {
   $('meta[name="theme-color"]').content=dark?'#0d192b':'#ffffff';
 }
 function toggleMenu(open){
-  $('#nav').classList.toggle('expanded',open);
-  const menu=$('#menubtn');
+  const nav=$('#nav'),menu=$('#menubtn');
+  if(nav.classList.contains('expanded')===open)return;
+  nav.classList.toggle('expanded',open);
   menu.setAttribute('aria-expanded',String(open));
   menu.setAttribute('aria-label',open?'Мәзірді жабу':'Мәзірді ашу');
-  menu.innerHTML=ico(open?'X':'Menu',23);
-  if(open)($('#nav a[aria-current]')||$('#nav a')).focus({preventScroll:true});
+  menu.innerHTML=ico(open?'X':'Menu',21)+'<span>'+(open?'Жабу':'Мәзір')+'</span>';
+  if(open)($('a[aria-current]',nav)||$('a',nav)).focus({preventScroll:true});
 }
+window.addEventListener('resize',()=>{
+  if($('#nav').classList.contains('expanded')&&!$('#menubtn').getClientRects().length)toggleMenu(false);
+});
+document.addEventListener('focusin',e=>{
+  if(!e.target.closest('header'))toggleMenu(false);
+});
 function bookmarkState(key) {
   const on=saved.has(key);
   const label=on?'Сақталғандардан алып тастау':'Сақтау';
@@ -869,7 +876,7 @@ document.addEventListener('click',e=>{
     if(anchor.hash===location.hash){e.preventDefault();page()}
     return;
   }
-  if(!e.target.closest('header'))toggleMenu(false);
+  if(e.target.id==='nav'||!e.target.closest('header'))toggleMenu(false);
   if(!btn)return;
   const {action,key,variant}=btn.dataset;
   switch(action) {

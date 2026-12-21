@@ -21,18 +21,22 @@
   <a href="#content" class="skip">Мазмұнға өту</a>
   <header>
     <div class="wrap topbar">
+      <button type="button" id="menubtn" aria-expanded="false" aria-controls="nav" aria-label="Мәзірді ашу" data-action="menu"><i data-icon="Menu"></i><span>Мәзір</span></button>
       <a class="brand" href="#dictionary" aria-label="Kalkasyz, басты бет"><img src="assets/kalkasyz-book.svg" alt="" width="40" height="36"><span>Kalkasyz</span></a>
       <nav id="nav" aria-label="Бөлімдер">
-        <a href="#dictionary">Сөздік</a>
-        <a href="#check">Мәтінді тексеру</a>
-        <a href="#quiz">Жаттығу</a>
-        <a href="#archive">Мұрағат</a>
-        <a href="#author">Жоба авторы</a>
+        <div class="nav-group">
+          <a href="#dictionary">Сөздік</a>
+          <a href="#check">Мәтінді тексеру</a>
+          <a href="#quiz">Жаттығу</a>
+        </div>
+        <div class="nav-group">
+          <a href="#archive">Мұрағат</a>
+          <a href="#author">Жоба авторы</a>
+        </div>
       </nav>
       <div class="tools">
         <a href="#saved" class="save-nav" aria-label="Сақталғандар"><i data-icon="Bookmark"></i><span>Сақталғандар</span><b id="saved-count" hidden></b></a>
         <button type="button" class="iconbtn" id="theme" data-action="theme" aria-label="Түнгі режим"><i data-icon="Moon"></i></button>
-        <button type="button" class="iconbtn" id="menubtn" aria-expanded="false" aria-controls="nav" aria-label="Мәзірді ашу" data-action="menu"><i data-icon="Menu"></i></button>
       </div>
     </div>
   </header>
