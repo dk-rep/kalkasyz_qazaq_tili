@@ -1,0 +1,45 @@
+name: Sync Telegram archive
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/telegram-archive.yml
+      - scripts/channel.py
+      - scripts/sync_archive.py
+      - tests/test_sync_archive.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: telegram-archive
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main' && github.repository == 'dk-rep/kalkasyz_qazaq_tili'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+      - name: Check importer
+        run: python3 -m unittest discover -s tests -p 'test_sync_archive.py'
+      - name: Import new public posts from @kalkastop
+        run: python3 scripts/sync_archive.py
+      - name: Publish only the archive data and photos
+        run: |
+          git add -- dist/data/updates.json 'dist/assets/channel/*.jpg'
+          if git diff --cached --quiet; then
+            echo "Archive is up to date." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --cached --stat >> "$GITHUB_STEP_SUMMARY"
+          git commit -m "Update @kalkastop archive"
+          git push origin HEAD:main
