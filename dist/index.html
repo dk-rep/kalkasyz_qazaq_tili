@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Назгүл Қожабектің «Калькасыз қазақ тілі» арнасындағы жазбаларға негізделген сөздік. Калька сөздер мен тіркестердің қазақша баламалары, мысалдар мен жаттығулар.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <link rel="preload" href="fonts/Onest.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/Lora.woff2" as="font" type="font/woff2" crossorigin>
+  <title>Калькасыз қазақ тілі</title>
+  <script>try { if(localStorage.getItem('kk-theme')==='dark')document.documentElement.dataset.theme='dark' } catch {}</script>
+  <link rel="stylesheet" href="style.css">
+  <script src="assets/icons.js" defer></script>
+  <script src="data/entries.js" defer></script>
+  <script src="engine.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a href="#content" class="skip">Мазмұнға өту</a>
+  <header>
+    <div class="wrap topbar">
+      <a class="brand" href="#dictionary" aria-label="Калькасыз қазақ тілі, басты бет"><img src="assets/mark.svg" alt="" width="46" height="44">Калькасыз</a>
+      <nav id="nav" aria-label="Бөлімдер">
+        <a href="#dictionary">Сөздік</a>
+        <a href="#check">Мәтінді тексеру</a>
+        <a href="#quiz">Жаттығу</a>
+        <a href="#archive">Мұрағат</a>
+        <a href="#author">Жоба авторы</a>
+      </nav>
+      <div class="tools">
+        <a href="#saved" class="save-nav" aria-label="Сақталғандар"><i data-icon="Bookmark"></i><span>Сақталғандар</span><b id="saved-count" hidden></b></a>
+        <button type="button" class="iconbtn" id="theme" data-action="theme" aria-label="Түнгі режим"><i data-icon="Moon"></i></button>
+        <button type="button" class="iconbtn" id="menubtn" aria-expanded="false" aria-controls="nav" aria-label="Мәзірді ашу" data-action="menu"><i data-icon="Menu"></i></button>
+      </div>
+    </div>
+  </header>
+  <main id="content" tabindex="-1">
+    <section class="hero">
+      <div class="wrap hero-inner">
+        <div class="heading-copy">
+          <div class="cover-photo" aria-hidden="true">
+            <img src="assets/dombra.webp" width="2172" height="724" fetchpriority="high" alt="">
+          </div>
+          <h1>Калькасыз <span>қазақ тілі</span></h1>
+        </div>
+        <div class="search-dock">
+          <form class="searchbox" role="search">
+            <i data-icon="Search"></i>
+            <input name="q" type="search" enterkeyhint="search" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Сөз не тіркес" aria-label="Сөздіктен сөз не тіркес іздеу">
+            <button class="primary">Іздеу</button>
+          </form>
+        </div>
+      </div>
+    </section>
+    <noscript>Сөздікті пайдалану үшін браузерде JavaScript-ті қосыңыз. <a href="https://t.me/kalkastop">Жазбаларды Telegram-нан оқу</a></noscript>
+  </main>
+  <template id="author-page">
+    <article class="wrap author-page" aria-labelledby="author-name">
+      <div class="author-heading">
+        <p class="author-label">Жоба авторы</p>
+        <h1 id="author-name">Назгүл Қожабек</h1>
+        <p class="author-intro">Филолог, аудармашы, редактор. «Калькасыз қазақ тілі» Telegram арнасының авторы.</p>
+        <div class="author-social" role="group" aria-label="Әлеуметтік желілер">
+          <a href="https://www.instagram.com/dark_nazgul/" target="_blank" rel="noopener noreferrer"><i data-icon="Instagram"></i>Instagram</a>
+          <a href="https://www.facebook.com/nazgul.kozhabek/" target="_blank" rel="noopener noreferrer"><i data-icon="Facebook"></i>Facebook</a>
+          <a href="https://t.me/kalkastop" target="_blank" rel="noopener noreferrer"><i data-icon="Telegram"></i>Telegram</a>
+        </div>
+      </div>
+      <div class="author-media">
+        <figure class="author-photo">
+          <img src="assets/nazgul-kozhabek.jpg" width="900" height="600" alt="Назгүл Қожабек сұхбат кезінде">
+          <figcaption>Суретті Данияр Мүсіров түсірген · <a href="https://vlast.kz/vlast-qazaqsha/64450-kazak-tilin-akyryn-sypyryp-tastap-zaa-birdeme-zasap-zatyrmyz.html" target="_blank" rel="noopener noreferrer">Власть</a></figcaption>
+        </figure>
+        <figure class="author-quote">
+          <blockquote>«Бұл канал – тіліміздің бетіне қонған шаңды сүртетін орамал. Қазақ тілінің жүзі жарық болсын!»</blockquote>
+          <figcaption><a href="https://t.me/kalkastop/2818" target="_blank" rel="noopener noreferrer">Назгүл Қожабек · 7 наурыз 2024</a></figcaption>
+        </figure>
+        <div class="author-interviews">
+          <h2>Автордың сұхбаттары</h2>
+          <a href="https://www.minber.kz/2025/04/nazgul-qozhabek-kalka-duniezhuzi-tilderinde-bar-tasil-biraq-bizde-ol-adis-emes-qate-audaru-urdisine-ajnalyp-ketken/" target="_blank" rel="noopener noreferrer"><i data-icon="Newspaper"></i><span>Калька мен аударма туралы <small>Мінбер · 9 сәуір 2025</small></span></a>
+          <a href="https://vlast.kz/vlast-qazaqsha/64450-kazak-tilin-akyryn-sypyryp-tastap-zaa-birdeme-zasap-zatyrmyz.html" target="_blank" rel="noopener noreferrer"><i data-icon="Newspaper"></i><span>Қазақ тілінің қазіргі жайы туралы <small>Власть · 7 сәуір 2025</small></span></a>
+          <a href="https://ult.kz/kz/post/nazgul-kozhabekova-okyrman-kokys-aktaryp-otyruga-mindetti-emes1" target="_blank" rel="noopener noreferrer"><i data-icon="Newspaper"></i><span>Баспасөздегі сауаттылық туралы <small>Ұлт порталы · 21 қазан 2016</small></span></a>
+        </div>
+      </div>
+      <div class="author-story">
+        <section>
+          <h2>Арна қалай ашылды?</h2>
+          <p>Назгүл Қожабек журналистер мен аудармашылардың мәтіндерін өңдеп жүріп, олардың қазақша сөйлемді орыс тілінің үлгісімен жиі құрайтынын байқаған. Жылдар бойы жинаған мысалдарын ол 2020 жылдың көктемінде Telegram-да жариялай бастады.</p>
+          <p><a href="https://t.me/kalkastop/2" target="_blank" rel="noopener noreferrer">24 наурыздағы алғашқы жазбасында</a> Назгүл жиі кездесетін қателерді жұртқа түсінікті тілмен талдайтынын айтты. Мәселен, неге «бару керекпін» демей, <a href="#dictionary?open=f2">«баруым керек»</a> дейміз? «Керек» сөзі жіктелмейді. Тәуелдік жалғауы «бару» сөзіне жалғанады.</p>
+        </section>
+        <section>
+          <h2>Білімі мен еңбек жолы</h2>
+          <p>Назгүл Қожабек Алматыда туған. Әл-Фараби атындағы Қазақ ұлттық университетін «Әдеби шығармашылық» мамандығы бойынша бітірген. Филология магистрі.</p>
+          <p>Назгүл 2002 жылдан бері аударма, редактура және медиа саласында еңбек етіп келеді. 2017 жылы Ұлттық аударма бюросында жауапты редактор болып, <a href="https://kaz.inform.kz/news/nazgul-kozhabek-100-kitap-zhobasynyn-basty-principi-sala-mamandarynyn-aleuetin-paydalanu_a3057924/" target="_blank" rel="noopener noreferrer">«Қазақ тіліндегі 100 жаңа оқулық»</a> жобасына қатысты.</p>
+          <p>Кейін Steppe &amp; World баспасында «Хәрри Поттер» кітаптарының қазақша аудармасын редакциялады. Француз тарихшысы Мари Фавероның <a href="https://www.qasqz.com/team" target="_blank" rel="noopener noreferrer">«Алтын Орда. Дала империясы әлемді қалай өзгертті»</a> кітабын қазақ тіліне аударды.</p>
+        </section>
+      </div>
+    </article>
+  </template>
+  <footer><div class="wrap footer-inner">
+    <div><strong>Калькасыз қазақ тілі</strong><p>Назгүл Қожабектің <a href="https://t.me/kalkastop" target="_blank" rel="noopener">@kalkastop</a> арнасындағы жазбалар бойынша</p></div>
+    <div class="footlinks">
+      <a href="#author">Жоба авторы</a>
+      <button data-action="about">Жоба туралы</button>
+    </div>
+  </div></footer>
+  <dialog id="detail" aria-labelledby="detail-title"></dialog>
+  <dialog id="picker-panel" aria-labelledby="picker-heading" autofocus></dialog>
+  <div id="feedback" role="status" aria-live="polite"></div>
+</body>
+</html>
