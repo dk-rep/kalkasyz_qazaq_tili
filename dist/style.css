@@ -81,12 +81,12 @@ nav a[aria-current]{font-weight:700}
 .hero,.intro{isolation:isolate;position:relative;z-index:2;text-align:center;background:var(--hero);color:var(--ink);border-bottom:1px solid var(--line)}
 .heading-copy,.search-dock{display:contents}
 /* The photo stays with the title when the mobile search field sticks. */
-.cover-photo{position:absolute;inset:0;z-index:-1;pointer-events:none;user-select:none}
-.cover-photo img{width:100%;height:100%;object-fit:cover;object-position:50% 49%}
+.cover-photo{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;user-select:none}
+/* Keep the book and pen either side of the centered title. */
+.cover-photo img{width:108%;max-width:none;height:100%;margin-left:-8%;object-fit:cover;object-position:50% 56%}
 .intro .cover-photo{opacity:.22}
 [data-theme=dark] .cover-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#081a314d,#0e2340f2 25% 75%,#081a314d)}
-/* The embroidery extends farther inward than the instrument, so center on the clear area. */
-.hero-inner{padding-block:clamp(42px,4vw,64px) clamp(32px,3vw,48px);padding-inline-end:min(4vw,60px)}
+.hero-inner{padding-block:clamp(42px,4vw,64px) clamp(32px,3vw,48px)}
 .hero h1{font-size:clamp(3rem,4.85vw,4.45rem);font-weight:600;color:var(--ink);line-height:1.16;letter-spacing:-.04em}
 .hero h1 span{white-space:nowrap}
 .searchbox{position:relative;display:flex;align-items:center;width:min(710px,50vw);padding:0 0 0 19px;gap:14px;min-height:60px;background:var(--surface);color:var(--text);border:1px solid var(--search-line);border-radius:8px;transition:box-shadow .16s,border-color .16s;margin:25px auto 0;scroll-margin-top:10px;text-align:left;box-shadow:0 5px 16px -6px #144a952b}
@@ -444,14 +444,14 @@ footer{border-top:1px solid var(--line);background:var(--faint)}
  .hero .heading-copy,.with-search .heading-copy{display:block;isolation:isolate;position:relative;background:var(--hero);padding:24px var(--gutter) 10px}
  .intro .cover-photo{display:none}
  main:has(.archive-results) .intro .heading-copy{padding-block:20px 14px}
- main:has(.archive-results) .intro .cover-photo{display:block;overflow:hidden;mask-image:linear-gradient(#000 64%,transparent)}
+ main:has(.archive-results) .intro .cover-photo{display:block;mask-image:linear-gradient(#000 64%,transparent)}
  .hero .heading-copy{width:100%;padding-block:clamp(17px,4.7vw,28px)}
- .hero .cover-photo{z-index:0;overflow:hidden}
+ .hero .cover-photo{z-index:0}
  .hero .cover-photo img{position:absolute;inset:0}
  .search-dock{display:block;position:sticky;top:0;z-index:5;background:var(--hero);padding:10px var(--gutter);padding-top:max(10px,env(safe-area-inset-top))}
  .search-dock.is-pinned{background:var(--paper);box-shadow:0 1px var(--line)}
  .search-dock.is-pinned .searchbox:not(:focus-within){box-shadow:none;background:var(--faint);border-color:var(--line)}
- .hero h1{position:relative;font-size:clamp(1.9rem,9.3vw,2.8rem);line-height:1.09;letter-spacing:-.042em;padding-inline-end:3.5vw}
+ .hero h1{position:relative;font-size:clamp(1.9rem,9.3vw,2.8rem);line-height:1.09;letter-spacing:-.042em}
  .hero h1 span{display:block}
  .hero .searchbox,.intro .searchbox{width:100%;min-height:52px;margin:0 auto;padding:0 0 0 13px;gap:8px}
  .searchbox>.icon{width:20px}.searchbox .primary,.intro .searchbox .primary{min-height:44px;min-width:72px;padding:10px 13px;font-size:.98rem}
