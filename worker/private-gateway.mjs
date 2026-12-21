@@ -112,6 +112,19 @@ async function review(request,env) {
 export default {
   async fetch(request,env) {
     const path=new URL(request.url).pathname;
+    // This Site only allows the owner and its service callers. No identifiers,
+    // credentials, queue content or user activity are included in the check.
+    if (path==='/api/review-ready' && request.method==='GET') {
+      try {
+        if (!env.MODERATION_TOKEN || !env.MODERATOR_EMAIL || !env.MODERATOR_ORIGIN ||
+            !/^[a-f0-9]{64}$/.test(env.REVIEW_PASSWORD_SHA256||'')) return new Response(null,{status:503,headers:privateHeaders});
+        await env.DB.batch([
+          env.DB.prepare('SELECT owner_key,attempts,reset_at FROM review_attempts LIMIT 0'),
+          env.DB.prepare('SELECT token_digest,expires_at FROM review_grants LIMIT 0'),
+        ]);
+        return new Response(null,{status:204,headers:privateHeaders});
+      } catch { return new Response(null,{status:503,headers:privateHeaders}); }
+    }
     const api=['/api/moderation','/api/moderation/unlock','/api/moderation/lock'].includes(path);
     const admin=api || ['/moderation','/moderation/','/moderator.js','/moderator.css'].includes(path);
     if (admin && !isOwner(request,env)) return fail(403,'Бұл бетті тек жоба иесі аша алады.');

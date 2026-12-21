@@ -37,7 +37,10 @@ const manifest=JSON.parse(readFileSync('.openai/hosting.json','utf8'));
 assert(manifest.project_id && !manifest.static && manifest.d1==='DB');
 const journal=JSON.parse(readFileSync('drizzle/meta/_journal.json','utf8'));
 assert.deepEqual(journal.entries.map(m=>m.tag+'.sql').sort(), readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort());
-cpSync('drizzle',join(output,'dist/drizzle'),{recursive:true});
+// Retain the ordered migrations alongside both the source and compiled Worker.
+for (const dir of ['drizzle','dist/drizzle','dist/server/drizzle']) {
+  cpSync('drizzle',join(output,dir),{recursive:true});
+}
 mkdirSync(join(output,'dist/server'),{recursive:true});
 for(const dir of ['.openai','dist/.openai']) {
   mkdirSync(join(output,dir),{recursive:true});

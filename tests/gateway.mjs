@@ -31,12 +31,14 @@ test('Owner-only Site serves static pages, isolates credentials and blocks cross
   }]}));
   t.after(()=>mf.dispose());
   const db=await mf.getD1Database('DB','private');
+  assert.equal((await mf.dispatchFetch(site+'/api/review-ready')).status,503);
   const directory=process.env.PRIVATE_BUILD ? join(dirname(process.env.PRIVATE_BUILD),'../drizzle') : 'drizzle';
   const {entries}=JSON.parse(readFileSync(join(directory,'meta/_journal.json'),'utf8'));
   for(const migration of entries){
     const sql=readFileSync(join(directory,migration.tag+'.sql'),'utf8');
     for(const statement of sql.split('--> statement-breakpoint')) await db.prepare(statement.trim()).run();
   }
+  assert.equal((await mf.dispatchFetch(site+'/api/review-ready')).status,204);
   const get=(path,headers={})=>mf.dispatchFetch(site+path,{headers});
   const data=JSON.stringify({action:'reject',id:'m2',revision:1});
   const decide=headers=>mf.dispatchFetch(site+'/api/moderation',{headers,method:'POST',body:data});
