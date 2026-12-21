@@ -2,7 +2,7 @@
   "name": "kalkasyz-qazaq-tili",
   "private": true,
   "scripts": {
-    "test:worker": "node --test tests/telegram.mjs tests/worker.mjs",
+    "test:worker": "node scripts/prepare-moderation.mjs && node --test tests/*.mjs",
     "dev": "wrangler dev --test-scheduled",
     "deploy": "wrangler deploy"
   },

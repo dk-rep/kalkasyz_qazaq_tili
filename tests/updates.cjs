@@ -58,7 +58,9 @@ async function launch(t,reply,hash='#archive',useClock=false,cached=[]){
   w.fetch=async (input,options)=>{
     assert.equal(options.credentials,'omit');
     assert.equal(options.referrerPolicy,'no-referrer');
-    requests.push(new URL(input.url||input,w.location.href));
+    const url=new URL(input.url||input,w.location.href);
+    if(url.href===raw+'data/approved.json')return json([]);
+    requests.push(url);
     return reply(requests.length);
   };
   w.document.head.append=script=>{

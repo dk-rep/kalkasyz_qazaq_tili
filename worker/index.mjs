@@ -1,3 +1,5 @@
+import {moderate, queue} from './moderation.mjs';
+export {ReviewQueue} from './moderation.mjs';
 import {readPage} from './telegram.mjs';
 
 const CHANNEL = 'https://t.me/s/kalkastop';
@@ -48,7 +50,8 @@ async function savePhoto(kv, id, url) {
   return true;
 }
 
-async function sync(kv, scheduledTime) {
+async function sync(env, scheduledTime) {
+  const kv=env.ARCHIVE;
   const stored = await kv.get(FEED, 'json') ?? [];
   const posts = new Map(stored.map(post => [post.id, post]));
   const cutoff = stored[0]?.id ?? BASELINE;
@@ -81,6 +84,8 @@ async function sync(kv, scheduledTime) {
   };
   await kv.put(STATUS, JSON.stringify(report));
   console.log('kalkastop', report);
+  // Retry the latest persisted snapshot if the last queue update failed.
+  if (rows.length) await queue(env).ingest(rows);
 }
 
 const publicHeaders = {
@@ -94,10 +99,17 @@ async function serve(request, env) {
   if (!path.startsWith('/api/')) {
     return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', {status:404});
   }
+  if (path === '/api/moderation') return moderate(request,env);
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return new Response(null, {status:405, headers:{...publicHeaders, Allow:'GET, HEAD'}});
   }
   const head = request.method === 'HEAD';
+  if (path === '/api/data/approved.json') {
+    const approved=await queue(env).published();
+    return new Response(head ? null : JSON.stringify(approved), {
+      headers:{...publicHeaders,'Content-Type':'application/json; charset=utf-8'},
+    });
+  }
   if (path === '/api/data/updates.json' || path === '/api/status.json') {
     const feed = path === '/api/data/updates.json';
     const json = await env.ARCHIVE.get(feed ? FEED : STATUS);
@@ -118,7 +130,7 @@ async function serve(request, env) {
 
 export default {
   async scheduled(event, env) {
-    await sync(env.ARCHIVE, event.scheduledTime ?? Date.now());
+    await sync(env, event.scheduledTime ?? Date.now());
   },
   fetch: serve,
 };

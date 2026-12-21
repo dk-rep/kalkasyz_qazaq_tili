@@ -27,9 +27,11 @@ async function start(t, live=false) {
   const replies = new Map(), requests = [], unexpected = [];
   const runtime = new Miniflare(convertV4MiniflareOptions({cf:false, workers:[{
     name:'archive', modulesRoot:dir,
-    modules:['index.mjs','telegram.mjs'].map(file=>({type:'ESModule', path:join(dir,file)})),
+    modules:['index.mjs','telegram.mjs','moderation.mjs','pairs.mjs','baseline.mjs'].map(file=>({type:'ESModule', path:join(dir,file)})),
     compatibilityDate:config.compatibility_date, compatibilityFlags:config.compatibility_flags,
     kvNamespaces:['ARCHIVE'],
+    durableObjects:{MODERATION:{className:'ReviewQueue',useSQLite:true}},
+    bindings:{MODERATION_TOKEN:'separate-temporary-test-key-without-real-access'},
     serviceBindings:{ASSETS:req=>new Response('static ' + new URL(req.url).pathname)},
     async outboundService(req) {
       const url = req.url;
@@ -164,4 +166,82 @@ test('Optional live cron reads the public preview and serves its result', {skip:
   assert.equal(report.lastCronAt, time);
   assert.equal(report.latestId, rows[0]?.id ?? 4663);
   assert(rows.every((p,i)=>p.id>4663 && (!i || p.id<rows[i-1].id)));
+});
+
+const admin='/api/moderation', published='/api/data/approved.json';
+async function review(runtime, payload, expected=200) {
+  const res=await runtime.dispatchFetch('https://example.test'+admin, {
+    method:payload?'POST':'GET',headers:{Authorization:'Bearer separate-temporary-test-key-without-real-access','Content-Type':'application/json'},
+    body:payload ? JSON.stringify(payload):undefined,
+  });
+  const data=await res.json();
+  assert.equal(res.status,expected,data.error);
+  assert.equal(res.headers.get('Access-Control-Allow-Origin'),null);
+  assert.match(res.headers.get('Cache-Control'),/no-store/);
+  return data;
+}
+
+test('Private drafts, no implicit approvals, stale decisions and retries, publishing and withdrawal', async t=>{
+  const {runtime,cron,replies,read,api}=await start(t);
+  for (const method of ['GET','POST','OPTIONS']) {
+    for (const key of ['', 'Bearer invalid']) {
+      const res=await runtime.dispatchFetch('https://example.test'+admin,{method,headers:{Authorization:key,'oai-authenticated-user-id':'forged'}});
+      assert.equal(res.status,403);
+      assert.equal(res.headers.get('Access-Control-Allow-Origin'),null);
+    }
+  }
+  await api(published,405,'POST');
+  assert.deepEqual(await read(published),[]);
+  let snapshot=await review(runtime);
+  console.log('Recent source IDs in queue',snapshot.rows.map(r=>r.post));
+  assert(snapshot.rows.every(r=>r.status==='pending'));
+  assert(snapshot.rows.some(r=>r.post===4656));
+  assert(!snapshot.rows.some(r=>r.post===4661));
+  replies.set(channel,()=>html(post(4663,'Бар')+post(4664,'❌ Сынақтаңбасы<br>✅ Сынаққалам')+post(4665,'Сурет туралы жазба')));
+  await cron();
+  await cron();
+  snapshot=await review(runtime);
+  assert.equal(snapshot.rows.filter(r=>r.post===4664).length,1);
+  assert(!snapshot.rows.some(r=>r.post===4665));
+  const item=snapshot.rows.find(r=>r.post===4664);
+  assert.equal(item.status,'pending');
+  assert.deepEqual(await read(published),[]);
+  await review(runtime,{action:'approve',...item,cat:'bad'},400);
+  await review(runtime,{action:'approve',...item,good:[item.bad]},400);
+  await review(runtime,{action:'approve',...item,bad:'<b>сынақ</b>'},400);
+  const saved=(await review(runtime,{...item,action:'save',good:['Қарындаш']})).rows.find(r=>r.id===item.id);
+  assert.equal(saved.status,'pending');
+  await review(runtime,{...item,action:'approve'},409);
+  assert.deepEqual(await read(published),[]);
+  const approved=(await review(runtime,{...saved,action:'approve',post:99})).rows.find(r=>r.id===item.id);
+  assert.equal(approved.status,'approved');
+  const rows=await read(published);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].post,4664);
+  assert.deepEqual(rows[0].good,['Қарындаш']);
+  assert(!('revision' in rows[0]) && !('status' in rows[0]));
+  replies.set(channel,()=>html(post(4663,'Бар')+post(4664,'❌ Сынақтаңбасы<br>✅ Өзгерді')));
+  await cron();
+  assert.deepEqual(await read(published),rows);
+  const updated=(await review(runtime,{...approved,action:'approve',example:'Қарындаш.',good:['Қалам']})).rows.find(r=>r.id===item.id);
+  assert.deepEqual((await read(published))[0].good,['Қалам']);
+  const reopened=(await review(runtime,{...updated,action:'reopen'})).rows.find(r=>r.id===item.id);
+  assert.deepEqual(await read(published),[]);
+  const rejected=(await review(runtime,{...reopened,action:'reject'})).rows.find(r=>r.id===item.id);
+  await cron();
+  await review(runtime,{...rejected,action:'approve'},409);
+  assert.equal((await review(runtime)).rows.filter(r=>r.post===4664&&r.status==='rejected').length,1);
+  assert.deepEqual(await read(published),[]);
+  await review(runtime,{...rejected,action:'reopen'});
+  const create={action:'create',post:4665,cat:'lexical',bad:'Сынақтаңба',good:['Сынақсыз']};
+  await review(runtime,{...create,post:99999999},400);
+  const manual=(await review(runtime,{...create,status:'approved'})).rows.find(r=>r.post===4665);
+  assert.equal(manual.status,'pending');
+  await review(runtime,create,409);
+  assert.deepEqual(await read(published),[]);
+  const decisions=await Promise.all(['approve','reject'].map(action=>runtime.dispatchFetch('https://example.test'+admin,{
+    method:'POST', headers:{Authorization:'Bearer separate-temporary-test-key-without-real-access','Content-Type':'application/json'},
+    body:JSON.stringify({...manual,action}),
+  })));
+  assert.deepEqual(decisions.map(r=>r.status).sort(),[200,409]);
 });

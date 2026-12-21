@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Сөздікті толықтыру · Kalkasyz</title>
+  <link rel="icon" href="/assets/kalkasyz-book.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/moderator.css">
+  <script defer src="/moderator.js"></script>
+</head>
+<body>
+  <header><div class="wrap topbar">
+    <a class="brand" href="/#dictionary"><img alt="" src="/assets/kalkasyz-book.svg" width="40" height="36">Kalkasyz</a>
+    <a class="home" href="/#dictionary">Сөздікке өту <span aria-hidden="true">→</span></a>
+  </div></header>
+  <main class="wrap">
+    <div class="heading">
+      <div>
+        <h1>Сөздікті толықтыру</h1>
+        <p>Мақұлдаған сөздеріңіз сөздікке де, мәтін тексергішке де қосылады.</p>
+      </div>
+      <button type="button" id="new" class="secondary"><span aria-hidden="true">＋</span>Жазбадан қосу</button>
+    </div>
+    <div class="shelves" role="group" aria-label="Ұсыныстар">
+      <button data-view="pending" aria-pressed="true">Кезекте <b id="count-pending"></b></button>
+      <button data-view="approved" aria-pressed="false">Жарияланды <b id="count-approved"></b></button>
+      <button data-view="rejected" aria-pressed="false">Қабылданбады <b id="count-rejected"></b></button>
+    </div>
+    <div class="checktime">
+      <span id="checked"></span>
+      <button id="refresh" class="text-btn">
+        <svg aria-hidden="true" class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-14-4M4 13a8 8 0 0 0 14 4"/></svg>
+        Жаңарту
+      </button>
+    </div>
+    <p role="status" id="notice">Ұсыныстар жүктеліп жатыр…</p>
+    <div id="inbox" hidden>
+      <section id="queue" aria-labelledby="queue-title">
+        <h2 id="queue-title" tabindex="-1">Ұсыныстар</h2>
+        <input type="search" id="search" aria-label="Сөз не жазба нөмірі" placeholder="Сөз не жазба нөмірі">
+        <div id="records"></div>
+        <p id="empty-list" hidden></p>
+      </section>
+      <section id="review" hidden aria-labelledby="review-title">
+        <button class="text-btn" id="back">← Тізімге оралу</button>
+        <div class="byline">
+          <h2 id="review-title" tabindex="-1">Түпнұсқа</h2>
+          <a id="telegram" target="_blank" rel="noopener noreferrer">Telegram ↗</a>
+        </div>
+        <div id="source">
+          <a id="picture" target="_blank" rel="noopener noreferrer" hidden><img alt="Жазбадағы суретті ашу"></a>
+          <blockquote></blockquote>
+        </div>
+        <form id="edit" autocomplete="off">
+          <fieldset id="fields">
+            <legend class="visually-hidden">Сөздікке ұсынылатын нұсқалар</legend>
+            <div class="columns">
+              <label>Бастапқы нұсқа<input id="bad" maxlength="160" required></label>
+              <div>
+                <label for="good">Қазақша баламасы</label>
+                <div id="answers"></div>
+                <button class="text-btn" id="more" type="button">＋ Тағы бір балама</button>
+              </div>
+            </div>
+            <label>Санат
+              <select id="cat">
+                <option value="lexical">Сөз қолданысы</option>
+                <option value="phrase">Сөз тіркесі</option>
+                <option value="grammar">Грамматика</option>
+                <option value="bureaucratic">Кеңсе тілі</option>
+                <option value="word-order">Сөз тәртібі</option>
+                <option value="spelling">Емле</option>
+                <option value="style">Стиль</option>
+              </select>
+            </label>
+            <details>
+              <summary>Түсіндірме, мысал және орысша нұсқа</summary>
+              <label>Түсіндірме<textarea id="why" rows="3" maxlength="800"></textarea></label>
+              <label>Мысал<textarea id="example" rows="2" maxlength="400"></textarea></label>
+              <label>Орысша нұсқа<input id="ru" maxlength="240"></label>
+            </details>
+          </fieldset>
+          <p id="warning" role="alert" hidden></p>
+          <div class="decisions">
+            <button type="button" class="text-btn" data-action="reject">Қабылдамау</button>
+            <button type="button" class="secondary" data-action="save">Сақтау</button>
+            <button type="button" class="primary" data-action="approve">Мақұлдау</button>
+            <button type="button" class="primary" data-action="create">Кезекке қосу</button>
+            <button type="button" class="secondary" data-action="reopen">Кезекке қайтару</button>
+          </div>
+        </form>
+      </section>
+    </div>
+    <noscript>Бұл бетті ашу үшін браузерде JavaScript қосыңыз.</noscript>
+  </main>
+</body>
+</html>

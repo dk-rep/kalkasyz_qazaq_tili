@@ -11,11 +11,16 @@ function createLanguageTools(dictionary) {
   const preciseForms = new Map();
   for (const d of dictionary) {
     byID.set(d.id,d);
-    const variants=[d.bad,...d.good,d.ru||''].filter(Boolean).map(normalize);
+    const approved=/^m[1-9]\d*$/.test(d.id);
+    const terms=[d.bad,...d.good,d.ru];
+    if(approved)terms.push(d.why,d.example);
+    const variants=terms.filter(Boolean).map(normalize);
     searchIndex.set(d.id,{variants,haystack:fold(variants.join(' '))});
     const key=variants[0];
-    if (!key || (!d.why && !key.includes(' ') && d.cat!=='spelling')) continue;
-    if (!d.why && (key.includes('бірдеңе') || /[?!;,–—]/.test(d.bad) || key.length>95)) continue;
+    // Approved pairs are explicit rules, even for one word without a note.
+    if (!key) continue;
+    if (!approved && !d.why && ((!key.includes(' ') && d.cat!=='spelling') ||
+        key.includes('бірдеңе') || /[?!;,–—]/.test(d.bad) || key.length>95)) continue;
     const words=key.split(' ');
     if(!checkIndex.has(words[0])) checkIndex.set(words[0],[]);
     checkIndex.get(words[0]).push({d,words});

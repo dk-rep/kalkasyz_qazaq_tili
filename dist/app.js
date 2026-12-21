@@ -5,9 +5,9 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const ico=(n,size=20)=>`<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyphs[n]||''}</svg>`;
 const handleIcons=()=>$$('[data-icon]').forEach(el=>el.outerHTML=ico(el.dataset.icon,el.dataset.icon==='Search'?24:21));
 const num=x=>String(x).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0');
-const lang=createLanguageTools(window.entries);
-const dict=window.entries;
-const featured=dict.filter(d=>d.why);
+let dict=window.entries;
+let lang=createLanguageTools(dict);
+const featured=window.entries.filter(d=>d.why);
 const cats={lexical:['Сөз қолданысы','BookOpen'],phrase:['Сөз тіркесі','MessageCircle'],grammar:['Грамматика','SpellCheck'],bureaucratic:['Кеңсе тілі','BriefcaseBusiness'],'word-order':['Сөз тәртібі','AlignLeft'],spelling:['Емле','PenLine'],style:['Стиль','Feather']};
 const mediaLabels={photo:'Сурет',video:'Бейне',audio:'Аудио',document:'Құжат',web_page:'Сілтеме',sticker:'Стикер',poll:'Сауалнама',other:'Медиа'};
 const titles={dictionary:'Сөздік',saved:'Сақталғандар',check:'Мәтінді тексеру',archive:'Мұрағат',quiz:'Жаттығу',author:'Жоба авторы'};
@@ -17,7 +17,8 @@ const headingArt=$('.cover-photo',hero).outerHTML;
 const read=(k,fallback)=>{try{return JSON.parse(localStorage.getItem('kk-'+k))??fallback}catch{return fallback}};
 const write=(k,v)=>{try{localStorage.setItem('kk-'+k,JSON.stringify(v));return true}catch{return false}};
 const saved=new Set(read('saved',[]));
-const personal=()=>Array.from(saved).reverse();
+// Keep the bookmark itself if its entry is unavailable or withdrawn.
+const personal=()=>Array.from(saved).filter(k=>typeof k==='string'&&(!k.startsWith('m')||lang.byID.has(k))).reverse();
 const archiveUrl='https://web-tau-ten-13.vercel.app';
 const telegram=id=>'https://t.me/kalkastop'+(id?'/'+Number(id):'');
 const external=(url,label,icon='Link2')=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${ico(icon,15)}${label}</a>`;
@@ -83,11 +84,12 @@ function bookmark(key){
   return `<button class="iconbtn bookmark ${on?'marked':''}" data-action="save" data-key="${key}" aria-pressed="${on}" aria-label="${esc(description)}" title="${label}">${ico('Bookmark',21)}</button>`;
 }
 function updateCount() {
-  $('#saved-count').hidden=!saved.size;
-  $('#saved-count').textContent=num(saved.size);
+  const count=personal().length;
+  $('#saved-count').hidden=!count;
+  $('#saved-count').textContent=num(count);
   const nav=$('.save-nav');
   nav.title=route==='saved'?'Сақталғандарды жабу · '+titles[savedReturn.page]:'Сақталғандар';
-  nav.setAttribute('aria-label',nav.title+(saved.size?' · '+num(saved.size):''));
+  nav.setAttribute('aria-label',nav.title+(count?' · '+num(count):''));
 }
 function syncSaved(){
   updateCount();
@@ -98,7 +100,9 @@ function syncSaved(){
     button.setAttribute('aria-label',description);
     button.title=label;
   }
-  if(route!=='saved')return;
+  if(route==='saved')refreshKeepingFocus();
+}
+function refreshKeepingFocus(){
   const from=dialog.open?lastTarget:document.activeElement;
   const article=from?.closest('#items article');
   const index=article?Array.from($('#items').children).indexOf(article):-1;
@@ -119,6 +123,97 @@ function toggleSave(key) {
 // Cloudflare publishes one cumulative snapshot above the bundled archive.
 const updateRoot=['localhost','127.0.0.1','[::1]'].includes(location.hostname)
   ? '/api/' : 'https://kalkasyz-qazaq-tili.dkassimbekov.workers.dev/api/';
+const onlineData=typeof fetch==='function'&&/^https?:$/.test(location.protocol);
+let approvedPending=null,approvedSnapshot='[]';
+
+// Unlike the archive, the approved list is authoritative. Validate the entire
+// snapshot before replacing the index, since missing IDs mean withdrawals.
+function approvedEntries(rows){
+  if(!Array.isArray(rows))return;
+  const ids=new Set(),entries=[];
+  const text=(s,max)=>typeof s==='string'&&s.length<=max&&!/[\p{Cc}\p{Cf}<>]/u.test(s);
+  const term=s=>text(s,160)&&/\p{L}/u.test(s);
+  const note=(s,max)=>s===undefined||text(s,max);
+  for(const row of rows){
+    if(!row)return;
+    const {id,post,cat,bad,good,ru,why,example}=row;
+    if(typeof id!=='string'||!/^m[1-9]\d*$/.test(id)||!Number.isSafeInteger(Number(id.slice(1)))||ids.has(id)||
+      !Number.isSafeInteger(post)||post<=0||typeof cat!=='string'||!Object.hasOwn(cats,cat)||
+      !term(bad)||!/^[\p{L}\p{N}]+(?:[- ][\p{L}\p{N}]+)*$/u.test(bad)||
+      !Array.isArray(good)||!good.length||good.length>8||!good.every(term)||
+      new Set([bad,...good].map(lang.normalize)).size!==good.length+1||
+      !note(ru,240)||!note(why,800)||!note(example,400))return;
+    ids.add(id);
+    entries.push({id,post,cat,bad,good,ru,why,example});
+  }
+  return entries;
+}
+function replaceApproved(rows){
+  const entries=approvedEntries(rows);
+  if(!entries)return;
+  const snapshot=JSON.stringify(entries);
+  if(snapshot===approvedSnapshot)return;
+  const open=dialog.open&&sharedKey.startsWith('m')&&lang.byID.get(sharedKey);
+  // Stable search/check ordering puts newer reviewed pairs first on exact ties.
+  // Retain the bundled rows, including the original quiz pool.
+  dict=entries.concat(window.entries);
+  lang=createLanguageTools(dict);
+  approvedSnapshot=snapshot;
+  updateCount();
+  if(route==='dictionary'||(route==='saved'&&!posting())){
+    const matches=$('#matches');
+    const suggest=matches&&(!matches.hidden||!rendered.length);
+    hideMatches();
+    refreshKeepingFocus();
+    if(suggest&&$('input[name=q]').value===query)showMatches();
+  }else if(route==='saved')syncPickers();
+  else if(route==='check'&&checked){
+    // Leave the textarea, caret, scroll position, and undo stack untouched.
+    const focused=dialog.open?lastTarget:document.activeElement;
+    const suggestion=focused?.closest('.suggestion');
+    const id=suggestion&&$('[data-action=open]',suggestion).dataset.key;
+    updateCheck();
+    if(suggestion){
+      const match=$$('#suggestions [data-action=open]').find(b=>b.dataset.key===id);
+      if(dialog.open)lastTarget=match||$('#editor');
+      else (match?.closest('.suggestion').querySelector('[data-action=locate]')||$('#editor')).focus({preventScroll:true});
+    }
+  }
+  if(open&&JSON.stringify(open)!==JSON.stringify(lang.byID.get(sharedKey))){
+    if(lang.byID.has(sharedKey)){
+      const expanded=$('.context',dialog).open;
+      openDetail(sharedKey);
+      if(expanded)$('.context',dialog).open=true;
+    }else{
+      closeDialog();
+      dialog.replaceChildren();
+      feedback('Мысал сөздіктен алынды');
+    }
+  }
+}
+async function fetchApproved(){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),10000);
+  let rows;
+  try{
+    const response=await fetch(updateRoot+'data/approved.json',{
+      credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal
+    });
+    if(!response.ok)return;
+    rows=await response.json();
+  }catch{
+    return; // Keep the last verified snapshot during an outage.
+  }finally{clearTimeout(timer)}
+  replaceApproved(rows);
+}
+function requestApproved(){
+  if(!approvedPending)approvedPending=fetchApproved().finally(()=>{approvedPending=null});
+  return approvedPending;
+}
+function refreshApproved(){
+  if(!document.hidden)requestApproved();
+}
+
 const refreshPeriod=5*60*1000;
 let archiveBase=0,updatesPending=null,checkedAt=0;
 function mergeUpdates(rows) {
@@ -143,9 +238,9 @@ function mergeUpdates(rows) {
   }
   return changed;
 }
-function checkUpdates(){
-  if(!postMap||updatesPending||typeof fetch!=='function'||!/^https?:$/.test(location.protocol))return;
-  if(Date.now()-checkedAt<refreshPeriod-1000)return;
+function checkUpdates(force=false){
+  if(!postMap||updatesPending||!onlineData)return;
+  if(!force&&Date.now()-checkedAt<refreshPeriod-1000)return;
   checkedAt=Date.now();
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),10000);
@@ -165,6 +260,8 @@ function checkUpdates(){
     clearTimeout(timer);
     updatesPending=null;
     if(posting()&&(changed||(archiveYear&&!archiveYears.includes(archiveYear))))refreshResults();
+    const source=changed&&dialog.open&&$('.context[open]',dialog);
+    if(source&&$('.source-inner a',source))renderSource(source);
   });
 }
 function refreshVisibleArchive(){
@@ -178,7 +275,7 @@ function loadPosts() {
       postSearch=new Map(channelPosts.map(p=>[p.id,lang.fold(lang.normalize(postContent(p)))]));
       archiveYears=[...new Set(channelPosts.map(p=>p.date.slice(0,4)))].sort().reverse();
       archiveBase=channelPosts[0]?.id||0;
-      if(typeof fetch==='function'&&/^https?:$/.test(location.protocol)){
+      if(onlineData){
         mergeUpdates(read('archive-cache',[]));
         checkUpdates();
         setInterval(refreshVisibleArchive,refreshPeriod);
@@ -260,8 +357,8 @@ function makeHero() {
 }
 function filterOptions(){
   if(route==='saved'){
-    const p=personal().filter(k=>k.startsWith('p')).length;
-    return [['',`Сөздік (${num(saved.size-p)})`],['posts',`Мұрағат (${num(p)})`]];
+    const keys=personal(),p=keys.filter(k=>k.startsWith('p')).length;
+    return [['',`Сөздік (${num(keys.length-p)})`],['posts',`Мұрағат (${num(p)})`]];
   }
   if(route==='archive')return [['','Барлық жазба'],['text','Тек мәтін'],['media','Медиамен'],['photo','Сурет'],['video','Бейне'],['audio','Аудио'],['document','Құжат']];
   return [['','Барлық санат'],...Object.entries(cats).map(([id,[n]])=>[id,n])];
@@ -637,10 +734,16 @@ function shareButton(key) {
   return `<button data-action="link" data-key="${key}" class="secondary">${ico('Link2',18)}Сілтемені көшіру</button>`;
 }
 function showDialog(title,body,top='',className=''){
+  const previous=dialog.open&&dialog.contains(document.activeElement)&&document.activeElement;
   dialog.className=className;
   dialog.innerHTML=`<div class="modal-frame"><div class="dialog-tools">${top||'<span></span>'}<button class="iconbtn" data-action="close" aria-label="Жабу" autofocus>${ico('X',23)}</button></div>
     <h2 id="detail-title" class="${title?'':'visually-hidden'}">${title||'Сөздік мысалы'}</h2>${body}</div><div class="modal-feedback" role="status"></div>`;
   if(!dialog.open)dialog.showModal();
+  else if(previous){
+    const match=previous.matches('summary')?$('summary',dialog):
+      $$('[data-action]',dialog).find(b=>b.dataset.action===previous.dataset.action);
+    (match||$('[autofocus]',dialog)).focus({preventScroll:true});
+  }
   document.body.classList.add('locked');
   dialog.scrollTop=0;
 }
@@ -663,7 +766,7 @@ function popupEntry(d){
   return {...d,bad:popupText(d.bad),good:d.good.map(popupText),ru:popupText(d.ru),
     why:popupText(d.why),example:popupText(d.example)};
 }
-function openDetail(key) {
+function openDetail(key,reviewed=false) {
   if(!dialog.open)lastTarget=document.activeElement;
   sharedKey=key;
   const entry=lang.byID.get(key);
@@ -672,15 +775,22 @@ function openDetail(key) {
     setAddress(key);
     const excerpt=`<div class="modal-variants">${comparison(d)}</div>
       ${d.good.length>1?`<p><b>Басқа нұсқалар</b><br>${d.good.slice(1).map(esc).join(' · ')}</p>`:''}
-      ${d.why?`<div class="note"><h3>Неліктен?</h3><p>${esc(d.why)}</p></div><blockquote>${esc(d.example)}</blockquote>`:''}
+      ${d.why?`<div class="note"><h3>Неліктен?</h3><p>${esc(d.why)}</p></div>`:''}
+      ${d.example?`<blockquote>${esc(d.example)}</blockquote>`:''}
       ${d.ru?`<div class="note"><h3>Орысша нұсқасы</h3><p lang="ru">${esc(d.ru)}</p></div>`:''}
       <div class="source"><div>${external(telegram(d.post),'@kalkastop')} · №${d.post}</div>
       <details class="context" data-id="${d.post}" ${d.why?'':'open'}><summary>Автордың жазбасы</summary><div class="source-inner"></div></details></div>
       <div class="actions"><button class="primary" data-action="copy-good" data-key="${key}">${ico('Copy',18)}Баламаны көшіру</button>${shareButton(key)}</div>`;
     showDialog('',excerpt,category(d.cat)+bookmark(key),'word-detail');
     const context=$('.context',dialog);
-    context.ontoggle=()=>{if(context.open)showSource(context)};
+    context.ontoggle=()=>{if(context.open&&!$('.source-inner',context).textContent)showSource(context)};
     if(context.open)showSource(context);
+    return;
+  }
+  if(/^m[1-9]\d*$/.test(key)&&onlineData&&!reviewed){
+    setAddress(key);
+    showDialog('Сөздік','<p>Мысал жүктеліп жатыр…</p>');
+    requestApproved().then(()=>{if(sharedKey===key)openDetail(key,true)});
     return;
   }
   if(/^p\d+$/.test(key)) {
@@ -723,11 +833,17 @@ async function showSource(details) {
   const txt=$('.source-inner',details);
   txt.textContent='Жүктеліп жатыр…';
   try {
+    // Newly approved entries can cite a post newer than the last archive poll.
+    if(postMap&&id>archiveBase&&!postMap.has(id))checkUpdates(true);
     await loadPosts();
-    const p=postMap.get(id);
-    txt.innerHTML=`${p?.text?`<p class="full-text">${esc(popupText(p.text))}</p>`:''}${p&&hasPhoto(p)?`<img loading="lazy" src="${photo(p)}" alt="Жазбадағы сурет">`:''}
-      ${external(telegram(id),'Түпнұсқаны Telegram-нан оқу')}`;
+    if(!postMap.has(id)&&updatesPending)await updatesPending;
+    renderSource(details);
   }catch{txt.innerHTML=external(telegram(id),'Telegram-нан оқу')}
+}
+function renderSource(details){
+  const id=Number(details.dataset.id),p=postMap.get(id);
+  $('.source-inner',details).innerHTML=`${p?.text?`<p class="full-text">${esc(popupText(p.text))}</p>`:''}${p&&hasPhoto(p)?`<img loading="lazy" src="${photo(p)}" alt="Жазбадағы сурет">`:''}
+      ${external(telegram(id),'Түпнұсқаны Telegram-нан оқу')}`;
 }
 function about() {
   lastTarget=document.activeElement;
@@ -802,7 +918,7 @@ function updateCheck(){
   box.innerHTML=`<div class="panel-top"><h2>Ұсыныстар (${num(found.length)})</h2></div>
     <p class="muted">Сөйлемнің мағынасына сай келетін нұсқаны таңдаңыз.</p><div class="suggestion-list">${found.slice(0,30).map((item,i)=>`
     <div class="suggestion"><button data-action="locate" data-key="${i}" title="Мәтіннен көрсету">${esc(item.source)}</button>
-    <p>${esc(item.remove?'Бастауыш та, баяндауыш та зат есім болса, бұл тіркесті алып тастап, арасына сызықша қойыңыз.':item.d.why||'Тіркестің қай мағынада қолданылғанын автордың жазбасынан қараңыз.')}</p>
+    <p>${esc(item.remove?'Бастауыш та, баяндауыш та зат есім болса, бұл тіркесті алып тастап, арасына сызықша қойыңыз.':item.d.why||'Қолданылу үлгісін автордың жазбасынан қараңыз.')}</p>
     <div class="actions">${(item.remove?['Тіркесті алып тастау']:item.suggestions).map((s,j)=>`<button class="apply" data-action="apply" data-key="${i}" data-variant="${j}">${ico('Check',16)}${esc(s)}</button>`).join('')}
     <button class="text-btn" data-action="open" data-key="${item.d.id}">Түсіндірме</button></div></div>`).join('')}</div>${found.length>30?'<p class="muted">Алғашқы 30 тіркес көрсетілді. Түзеткен сайын келесі ұсыныстар шығады.</p>':''}`;
 }
@@ -893,7 +1009,7 @@ function page() {
   archiveYear=route==='archive'&&/^\d{4}$/.test(params.get('year'))?params.get('year'):'';
   const requested=params.get('type');
   filter=filterOptions().some(([key])=>key===requested)?requested:'';
-  if(route==='saved'&&!params.has('type')&&saved.size&&personal().every(k=>k.startsWith('p')))filter='posts';
+  if(route==='saved'&&!params.has('type')&&saved.size&&[...saved].every(k=>k.startsWith('p')))filter='posts';
   const sort=params.get('sort');
   sorting=sortOptions().some(([key])=>key===sort)?sort:'';
   limit=restoring?savedReturn.limit:12;
@@ -1070,4 +1186,10 @@ window.addEventListener('storage',e=>{
     syncSaved();
   }
 });
+if(onlineData){
+  requestApproved();
+  setInterval(refreshApproved,60000);
+  document.addEventListener('visibilitychange',refreshApproved);
+  window.addEventListener('online',refreshApproved);
+}
 handleIcons();themeIcon();page();

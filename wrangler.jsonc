@@ -21,5 +21,28 @@
 			"binding": "ARCHIVE",
 			"id": "6e6d53d8c5b84a9ca4b74b97981c4516"
 		}
+	],
+	"build": {
+		"command": "node scripts/prepare-moderation.mjs",
+		"watch_dir": [
+			"scripts/prepare-moderation.mjs",
+			"dist/data"
+		]
+	},
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "MODERATION",
+				"class_name": "ReviewQueue"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"ReviewQueue"
+			]
+		}
 	]
 }
