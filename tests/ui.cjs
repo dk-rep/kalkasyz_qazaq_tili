@@ -210,7 +210,8 @@ w.document.head.append=(script)=>{
  assert.equal(count('.author-social svg.icon:empty'),0);
  assert.equal(count('.author-social svg.icon'),3);
  assert($('footer a[href="#author"]'));
- assert(fs.existsSync(path.join(__dirname,'../dist',$('.author-photo img').getAttribute('src'))));
+ assert.equal(count('main img'),0);
+ assert($('.author-quote blockquote'));
  assert.deepEqual(Array.from(w.document.querySelectorAll('.author-social a'),a=>a.href),[
    'https://www.instagram.com/dark_nazgul/','https://www.facebook.com/nazgul.kozhabek/','https://t.me/kalkastop'
  ]);
@@ -220,7 +221,7 @@ w.document.head.append=(script)=>{
  }
  assert.equal(count('.author-interviews a'),3);
  assert($('.author-story a[href="#dictionary?open=f2"]'));
- console.log('Author navigation, portrait, social profiles and interviews passed');
+ console.log('Author navigation, quote, social profiles and interviews passed');
  w.innerWidth=375;
  focusClick('#menubtn');
  assert.equal($('#nav a[href="#support"]').textContent,'Қолдау');
@@ -229,7 +230,8 @@ w.document.head.append=(script)=>{
  assert.equal($('#nav [aria-current="page"]').hash,'#support');
  assert.equal(w.document.title,'Қолдау · Калькасыз қазақ тілі');
  assert.equal($('main h1').textContent,'Авторға қолдау');
- assert.equal(count('main .author-photo img'),1);
+ assert.equal(count('main img'),1);
+ assert.equal($('main img'),$('main .support-qr'));
  const kaspi=$('main .support-action a');
  assert.equal(kaspi.href,'https://pay.kaspi.kz/pay/9zm7z0xi');
  const qr=$('main .support-qr');

@@ -1017,10 +1017,6 @@ function page() {
   else if(route==='quiz')showQuiz();
   else if(route==='author'||route==='support'){
     main.replaceChildren($('#'+route+'-page').content.cloneNode(true));
-    if(route==='support'){
-      const portrait=$('.author-photo',$('#author-page').content);
-      $('.support-page').append(portrait.cloneNode(true));
-    }
     handleIcons();
   }else browsePage();
   scrollTo(0,0);
