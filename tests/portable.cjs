@@ -11,6 +11,7 @@ assert(doc.querySelector('.brand img').src.startsWith('data:image/svg+xml;base64
 assert.equal(doc.querySelector('link[rel=icon]').href,doc.querySelector('.brand img').src);
 assert(doc.querySelector('.cover-photo img').src.startsWith('data:image/webp;base64,'));
 assert(doc.querySelector('#author-page').content.querySelector('.author-photo img').src.startsWith('data:image/jpeg;base64,'));
+assert(doc.querySelector('#support-page').content.querySelector('.support-qr').src.startsWith('data:image/svg+xml;base64,'));
 assert(!doc.querySelector('style').textContent.match(/underline|line-through|ink-stroke/));
 doc.querySelector('.examples button').click();
 console.log(doc.querySelector('#count').textContent,doc.querySelector('.card strong').textContent);

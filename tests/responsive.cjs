@@ -104,5 +104,10 @@ for(const width of [320,360,375,390,412,415,416,430,480,540,600,680,681,736,737,
  assert(!menu.open);
  assert.notEqual(prop(':root','overflow'),'hidden');
  console.log(width,'dock',pinned,'filters',mode,'chips',chips,'pairs',layout,prop('.card .pair','gridTemplateColumns'));
+ w.history.replaceState(null,'','#support');
+ w.dispatchEvent(new w.HashChangeEvent('hashchange'));
+ assert.equal(prop('.support-qr','display'),width>1000?'block':'none');
+ assert.equal(prop('.support-scan','display'),width>1000?'block':'none');
+ assert.equal(prop('.support-action a','display'),'flex');
  w.close();
 }

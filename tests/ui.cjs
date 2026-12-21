@@ -221,6 +221,11 @@ w.document.head.append=(script)=>{
  assert.equal(count('main .author-photo img'),1);
  const kaspi=$('main .support-action a');
  assert.equal(kaspi.href,'https://pay.kaspi.kz/pay/9zm7z0xi');
+ const qr=$('main .support-qr');
+ assert.equal(qr.getAttribute('src'),'assets/kaspi-qr.svg');
+ assert.match(qr.alt,/Kaspi/);
+ assert.equal(qr.width,qr.height);
+ assert(fs.existsSync(path.join(__dirname,'../dist',qr.getAttribute('src'))));
  assert.equal(kaspi.target,'_blank');
  assert(kaspi.relList.contains('noopener')&&kaspi.relList.contains('noreferrer'));
  assert.equal(count('main [data-icon]'),0);

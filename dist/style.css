@@ -352,6 +352,12 @@ footer{border-top:1px solid var(--line);background:var(--faint)}
 .support-page p a{font-weight:550}
 .support-action{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:30px}
 .support-action .icon{transform:rotate(-45deg)}
+.support-qr,.support-scan{display:none}
+@media(min-width:62.5625em){
+ .support-action{display:grid;grid-template-columns:185px 1fr;justify-items:start;gap:0 clamp(22px,2.4vw,32px)}
+ .support-qr{display:block;grid-row:1/4;grid-column:1;border-radius:var(--radius);outline:1px solid var(--line)}
+ .support-scan{display:block;font-size:1.06rem;line-height:1.45;text-wrap:balance}
+}
 @media(max-width:46em){
  .support-page{--wrap:500px;grid-template-columns:1fr;padding-block:32px}
  .support-page h1{margin-bottom:16px}
