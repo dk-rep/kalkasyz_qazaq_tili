@@ -78,3 +78,15 @@ details label{margin-top:12px}
   .decisions .primary,.decisions .secondary{flex:1;padding-inline:12px}
   [data-action=reject]{order:3;width:100%;justify-content:center}
 }
+#gate{width:min(100%,448px);margin:clamp(42px,12svh,126px) auto 0}
+#gate h1{font-size:clamp(1.65rem,7vw,2.25rem);margin-bottom:14px}
+#gate-note{line-height:1.55;margin-bottom:26px}
+.password-line{display:flex;align-items:center;gap:6px;margin-top:6px;background:var(--surface);border:1px solid var(--search-line);border-radius:var(--radius)}
+.password-line:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px #165ed11e}
+#password{font-size:1rem;padding-block:13px;border:0;box-shadow:none}
+#reveal{font-size:.92rem;font-weight:550;min-height:46px;padding-inline:6px 14px;color:var(--blue)}
+#enter{width:100%;margin-top:20px}
+#gate-error{font-size:.96rem;color:#aa272c;margin-top:14px}
+[data-theme=dark] #gate-error{color:var(--rose)}
+#lock{min-height:44px}
+#expiring{margin-top:14px;padding:12px 16px;background:var(--pale);color:var(--blue);border-radius:6px}

@@ -1,6 +1,6 @@
 // Produce the standalone Sites worker outside dist/ so the public Worker
 // never serves management UI or a copy of server code as static assets.
-import {readFileSync,writeFileSync,readdirSync,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,readdirSync,mkdirSync,cpSync} from 'node:fs';
 import {resolve,extname,relative,join} from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {strict as assert} from 'node:assert';
@@ -34,7 +34,8 @@ add('/moderator.js','moderator/moderator.js');
 add('/moderator.css','moderator/moderator.css');
 const script=readFileSync('worker/private-gateway.mjs','utf8').replace('/* BUNDLED_FILES */{}',()=>JSON.stringify(assets));
 const manifest=JSON.parse(readFileSync('.openai/hosting.json','utf8'));
-assert(manifest.project_id && !manifest.static);
+assert(manifest.project_id && !manifest.static && manifest.d1==='DB');
+cpSync('drizzle',join(output,'dist/drizzle'),{recursive:true});
 mkdirSync(join(output,'dist/server'),{recursive:true});
 for(const dir of ['.openai','dist/.openai']) {
   mkdirSync(join(output,dir),{recursive:true});

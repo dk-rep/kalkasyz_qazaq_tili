@@ -14,9 +14,28 @@
 <body>
   <header><div class="wrap topbar">
     <a class="brand" href="/#dictionary"><img alt="" src="/assets/kalkasyz-book.svg" width="40" height="36">Kalkasyz</a>
+    <button type="button" id="lock" class="text-btn" hidden>
+      <svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v3"/></svg>
+      Құлыптау
+    </button>
     <a class="home" href="/#dictionary">Сөздікке өту <span aria-hidden="true">→</span></a>
   </div></header>
   <main class="wrap">
+    <section id="gate" aria-labelledby="gate-title">
+      <h1 id="gate-title">Сөздікті толықтыру</h1>
+      <p id="gate-note">Ұсыныстарды қарау үшін құпиясөзді енгізіңіз. Бет 30 минуттан кейін немесе қайта ашқанда құлыпталады.</p>
+      <form id="unlock" method="post" action="/api/moderation/unlock">
+        <label for="password">Құпиясөз</label>
+        <div class="password-line">
+          <input id="password" name="password" type="password" required disabled autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="gate-note gate-error">
+          <button id="reveal" type="button" aria-controls="password" aria-pressed="false">Көрсету</button>
+        </div>
+        <p id="gate-error" role="alert" hidden></p>
+        <button id="enter" class="primary" type="submit" disabled>Кіру</button>
+      </form>
+    </section>
+    <div id="workspace" hidden>
+    <p role="status" id="expiring" hidden>Бет жақында құлыпталады. Өзгерістерді сақтап алыңыз.</p>
     <div class="heading">
       <div>
         <h1>Сөздікті толықтыру</h1>
@@ -40,7 +59,7 @@
     <div id="inbox" hidden>
       <section id="queue" aria-labelledby="queue-title">
         <h2 id="queue-title" tabindex="-1">Ұсыныстар</h2>
-        <input type="search" id="search" aria-label="Сөз не жазба нөмірі" placeholder="Сөз не жазба нөмірі">
+        <input type="search" id="search" autocomplete="off" aria-label="Сөз не жазба нөмірі" placeholder="Сөз не жазба нөмірі">
         <div id="records"></div>
         <p id="empty-list" hidden></p>
       </section>
@@ -93,6 +112,7 @@
           </div>
         </form>
       </section>
+    </div>
     </div>
     <noscript>Бұл бетті ашу үшін браузерде JavaScript қосыңыз.</noscript>
   </main>

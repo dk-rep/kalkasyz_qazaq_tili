@@ -1,4 +1,5 @@
 'use strict';
+(() => {
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const label = (tag, text) => {
@@ -22,6 +23,115 @@ const done = {
   reopen:'Ұсыныс кезекке қайтарылды.'
 };
 let rows = [], posts = new Map(), current = null, view = 'pending', busy = false, dirty = false;
+// A visit starts locked. A generation check fences off late network responses,
+// including responses delivered after leaving the page and returning via Back.
+let ticket = '', deadline = 0, generation = 0, pending, lockTimer, warningTimer;
+const base = '/api/moderation';
+const authMessage = 'Қайта кіру үшін құпиясөзді енгізіңіз.';
+const sameOrigin = {credentials:'same-origin', mode:'same-origin', cache:'no-store', redirect:'error'};
+const jsonHeaders = {'Content-Type':'application/json','X-Kalkasyz-Review':'1'};
+function gateError(message = '') {
+  $('#gate-error').textContent = message;
+  $('#gate-error').hidden = !message;
+}
+function gateBusy(waiting) {
+  for (const button of $$('#unlock button,#password')) button.disabled = waiting;
+  $('#enter').textContent = waiting ? 'Тексеріліп жатыр…' : 'Кіру';
+}
+function reveal(visible) {
+  $('#password').type = visible ? 'text' : 'password';
+  $('#reveal').textContent = visible ? 'Жасыру' : 'Көрсету';
+  $('#reveal').setAttribute('aria-pressed',String(visible));
+}
+function lock(message = '', revoke = false) {
+  const previous = ticket;
+  ticket = '';
+  deadline = 0;
+  generation++;
+  pending?.abort();
+  pending = null;
+  clearTimeout(lockTimer);
+  clearTimeout(warningTimer);
+  $('#workspace').hidden = $('#lock').hidden = $('#inbox').hidden = $('#expiring').hidden = true;
+  $('#gate').hidden = $('.home').hidden = false;
+  $('#password').value = '';
+  reveal(false);
+  gateBusy(false);
+  gateError(message);
+  posts.clear();
+  rows = [];
+  view = 'pending';
+  showRecord(null);
+  $('#edit').reset();
+  $('#search').value = '';
+  $('details').open = false;
+  $('#picture img').removeAttribute('src');
+  for (const link of $$('#telegram,#picture')) link.removeAttribute('href');
+  for (const field of $$('#records,#answers,#checked,#empty-list,#review-title,blockquote,.shelves b')) field.replaceChildren();
+  notice();
+  setBusy(false);
+  if (revoke && previous) {
+    // The browser is already locked, even when offline or leaving the page.
+    fetch(base+'/lock',{...sameOrigin,method:'POST',keepalive:true,
+      headers:{...jsonHeaders,'X-Kalkasyz-Ticket':previous},body:'{}'}).catch(()=>{});
+  }
+}
+function active() {
+  if (ticket && Date.now() >= deadline) lock('Кіру уақыты аяқталды. ' + authMessage);
+  return Boolean(ticket);
+}
+$('#lock').onclick = () => {
+  if (dirty && !confirm('Сақталмаған өзгерістер өшеді. Бетті құлыптайсыз ба?')) return;
+  lock('',true);
+  $('#password').focus();
+};
+$('#reveal').onclick = () => reveal($('#password').type==='password');
+window.addEventListener('pagehide',()=>lock('',true));
+window.addEventListener('pageshow',e=>{ if (e.persisted) lock(); });
+window.addEventListener('focus',active);
+document.addEventListener('visibilitychange',active);
+$('#unlock').onsubmit = async event => {
+  event.preventDefault();
+  if (ticket || pending || !$('#password').value) return;
+  const visit = ++generation;
+  const controller = pending = new AbortController();
+  const timer = setTimeout(()=>controller.abort(),20000);
+  gateBusy(true);
+  gateError();
+  try {
+    const reply = fetch(base+'/unlock',{...sameOrigin,method:'POST',headers:jsonHeaders,
+      body:JSON.stringify({password:$('#password').value}),signal:controller.signal});
+    $('#password').value = '';
+    reveal(false);
+    const res = await reply;
+    const data = await res.json().catch(()=>null);
+    if (visit !== generation) return;
+    if (!res.ok || typeof data?.ticket!=='string' || !data.ticket ||
+        !Number.isFinite(data.expiresIn) || data.expiresIn<=0) {
+      gateError(data?.error || 'Кіру мүмкін болмады. Қайта көріңіз.');
+      return;
+    }
+    ticket = data.ticket;
+    const ttl = Math.min(data.expiresIn,1800)*1000;
+    deadline = Date.now() + ttl;
+    lockTimer = setTimeout(()=>lock('Кіру уақыты аяқталды. '+authMessage),ttl);
+    if (ttl>120000) warningTimer = setTimeout(()=>{ $('#expiring').hidden = false; },ttl-120000);
+    $('#gate').hidden = $('.home').hidden = true;
+    $('#workspace').hidden = $('#lock').hidden = false;
+  } catch {
+    if (visit === generation) gateError('Байланыс үзілді. Қайта көріңіз.');
+  } finally {
+    clearTimeout(timer);
+    if (visit === generation) {
+      pending = null;
+      $('#password').value = '';
+      gateBusy(false);
+      if (!ticket) $('#password').focus();
+    }
+  }
+  if (visit === generation && active()) request();
+};
+gateBusy(false);
 const canLeave = () => !busy && (!dirty || confirm('Сақталмаған өзгерістерден бас тартасыз ба?'));
 const key = item => String(item.id);
 const reading = () => $('#inbox').classList.contains('reading');
@@ -150,28 +260,32 @@ function openView(next,selected,readingMode = false) {
 function setBusy(value) {
   busy = value;
   $('#inbox').setAttribute('aria-busy',String(busy));
-  for (const el of $$('button, #search')) el.disabled = busy;
+  for (const el of $$('#workspace button, #search')) el.disabled = busy;
   $('#fields').disabled = busy || view === 'rejected';
   if ($('#inbox').hidden) for (const el of $$('#new,[data-view]')) el.disabled = true;
 }
 async function request(payload) {
-  if (busy) return;
+  if (busy || !active()) return;
+  const visit = generation;
   setBusy(true);
   notice(payload ? 'Сақталып жатыр…' : 'Ұсыныстар жүктеліп жатыр…');
   warn();
-  const controller = new AbortController();
+  const controller = pending = new AbortController();
   const timer = setTimeout(() => controller.abort(),20000);
   try {
-    const options = {credentials:'same-origin',cache:'no-store',signal:controller.signal};
-    if (payload) Object.assign(options,{
-      method:'POST',headers:{'Content-Type':'application/json','X-Kalkasyz-Review':'1'},body:JSON.stringify(payload)
-    });
-    const res = await fetch('/api/moderation',options);
+    const options = {...sameOrigin,signal:controller.signal,
+      headers:{...jsonHeaders,'X-Kalkasyz-Ticket':ticket}};
+    if (payload) Object.assign(options,{method:'POST',body:JSON.stringify(payload)});
+    const res = await fetch(base,options);
+    if (visit !== generation || !active()) return;
+    if (res.status === 401 || res.status === 403) {
+      lock(res.status===403 ? 'Бұл бетке сайт иесі ғана кіре алады. Аккаунтыңызды тексеріңіз.' : authMessage);
+      return;
+    }
     const data = await res.json().catch(() => null);
+    if (visit !== generation || !active()) return;
     if (!res.ok || !Array.isArray(data?.rows) || !Array.isArray(data?.posts)) {
-      let error = data?.error || ([401,403].includes(res.status)
-        ? 'Бұл бетке сайт иесі ғана кіре алады. Аккаунтыңызды тексеріңіз.'
-        : 'Деректерді алу мүмкін болмады. Бетті жаңартыңыз.');
+      let error = data?.error || 'Деректерді алу мүмкін болмады. Бетті жаңартыңыз.';
       if (res.status === 409 && !data?.error) error = 'Тізімді жаңартып, қайта тексеріңіз.';
       notice(error,true);
       if (payload) {
@@ -199,12 +313,16 @@ async function request(payload) {
     notice(done[action] || '');
     if (payload) $('#notice').scrollIntoView?.({block:'nearest'});
   } catch {
+    if (visit !== generation || !active()) return;
     const error = 'Байланыс үзілді. Тізімді жаңартып, нәтижені тексеріңіз.';
     notice(error,true);
     if (payload) warn(error);
   } finally {
     clearTimeout(timer);
-    setBusy(false);
+    if (visit === generation) {
+      pending = null;
+      setBusy(false);
+    }
   }
 }
 function decide(action) {
@@ -258,4 +376,4 @@ window.addEventListener('beforeunload',event => {
     event.returnValue = true;
   }
 });
-request();
+})();
