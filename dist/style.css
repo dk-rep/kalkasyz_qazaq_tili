@@ -132,7 +132,10 @@ nav a[aria-current],.save-nav[aria-current]{color:var(--blue);font-weight:680;fo
 .panel{min-width:0;position:relative;background:var(--surface)}
 /* Shared column boundaries keep both variants and the source in line. */
 .columns,.card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) var(--aside);column-gap:var(--column-gap);align-items:center;padding-inline:var(--cell);border-bottom:1px solid var(--line)}
-.columns{color:var(--muted);font-size:.89rem;letter-spacing:-.004em;font-weight:470;padding-block:12px;border-bottom-color:var(--search-line)}
+.columns{padding-block:9px;border-bottom-color:var(--search-line)}
+.columns .icon{stroke-width:2.75}
+.columns .icon:first-child{color:var(--rose)}
+.columns .icon:last-child{color:var(--mint)}
 .card{position:relative;min-width:0;padding-block:19px;overflow-wrap:anywhere;isolation:isolate}
 .card-head,.panel-top,.dialog-tools,.post-links,.quiz-head{justify-content:space-between;gap:12px}
 .card-head{min-width:0;min-height:28px}
@@ -517,11 +520,8 @@ footer{border-top:1px solid var(--line);background:var(--faint)}
  .picker-choice{min-height:52px;font-size:1rem;gap:14px;padding-inline:14px;border-radius:14px}
  .choice-check{width:23px;height:23px}
  .picker-list{padding-bottom:2px}
- /* Headers and word pairs share exactly the same tracks at every text length. */
+ /* The markers and word pairs use the same two columns. */
  .columns,.card .pair{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--column-gap);align-items:start}
- .columns{padding-block:12px 10px;font-size:.875rem;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
- .columns span:nth-child(2){color:var(--blue);font-weight:600}
- .columns span:last-child{display:none}
  .card{display:flex;flex-direction:column;gap:8px;align-items:stretch;padding-block:16px 11px}
  .card .card-head{order:1;gap:13px}
  .card .tag{margin:0}

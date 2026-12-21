@@ -65,6 +65,17 @@ w.document.head.append=(script)=>{
   assert.equal(el.querySelector('.citation').textContent,'№'+post);
  }
  assert.equal(count('svg.icon:empty'),0);
+ assert.equal($('.columns').getAttribute('aria-hidden'),'true');
+ assert.equal($('.columns').hidden,false);
+ const markers=Array.from(w.document.querySelectorAll('.columns > svg'));
+ assert.equal(markers.length,2);
+ for(const [i,name] of ['X','Check'].entries()){
+  const expected=w.document.createElementNS('http://www.w3.org/2000/svg','svg');
+  expected.innerHTML=w.glyphs[name];
+  assert.equal(markers[i].innerHTML,expected.innerHTML);
+ }
+ assert.equal($('.card .bad .visually-hidden').textContent,'Бастапқы нұсқа');
+ assert.equal($('.card .good .visually-hidden').textContent,'Қазақша баламасы');
  perform('more');assert.equal(count('.card'),24);
  click('.chip[data-key="grammar"]');assert.equal(count('.card .grammar'),12);
  click('.chip[data-key=""]');

@@ -545,7 +545,7 @@ function browsePage() {
     intro('Сақталғандар','Бетбелгілер осы браузерде сақталады.',saved.size?searchBox('Сақталғандардан іздеу'):'');
   main.innerHTML=banner+`<section class="wrap results${route==='archive'?' archive-results':''}" id="results"><div id="result-tools">${toolsRow()}</div>
     <div id="filters" class="filters" role="group" aria-label="Сүзгілер">${filterRow()}</div>
-    <div class="columns" aria-hidden="true" hidden><span>Бастапқы нұсқа</span><span>Қазақша баламасы</span><span>Санат және дереккөз</span></div>
+    <div class="columns" aria-hidden="true" hidden>${ico('X',24)}${ico('Check',24)}</div>
     <div id="items"></div><div class="more" id="more"></div></section>`;
   handleIcons();
   refreshResults();
