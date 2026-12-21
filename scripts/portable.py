@@ -21,8 +21,13 @@ html=re.sub(r'((?:src|href)=")(assets/[\w.-]+\.(?:svg|webp|jpg))"',
             lambda m: m[1]+uri(m[2])+'"',html)
 html=html.replace('<link rel="stylesheet" href="style.css">','<style>'+css+'</style>')
 images={p.stem:uri(p) for p in (root/'assets/channel').glob('*.jpg')}
-app=read('app.js').replace("'assets/channel/'+p.id+'.jpg'",'bundledPictures[p.id]')
+app=read('app.js').replace("(p.remote?updateRoot:'')+'assets/channel/'+p.id+'.jpg'",'bundledPictures[p.id]')
 scripts='\n'.join(script(read(k)) for k in ('assets/icons.js','data/entries.js','data/channelPosts.js','engine.js'))
+# A local export includes the latest imported posts even without network access.
+updates=json.loads(read('data/updates.json'))
+if updates:
+    payload=json.dumps(updates,ensure_ascii=False).replace('<','\\u003c')
+    scripts+='\n'+script('window.channelPosts='+payload+'.concat(window.channelPosts);')
 scripts+='\n'+script('const bundledPictures='+json.dumps(images)+';')+'\n'+script(app)
 licenses='\n'.join(read(k) for k in ('fonts/lora-LICENSE.txt','fonts/onest-LICENSE.txt','assets/lucide-LICENSE.txt'))
 html=html.replace('</body>',scripts+'\n<!--\n'+licenses.replace('--','- -')+'\n-->\n</body>')

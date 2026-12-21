@@ -116,12 +116,74 @@ function toggleSave(key) {
   syncSaved();
   feedback(!ok?'Тек осы бет ашық тұрғанда сақталады':saved.has(key)?'Сақталды':'Сақталғандардан алынды');
 }
+// GitHub Actions publishes data independently of the hosted static site.
+const updateRoot='https://raw.githubusercontent.com/dk-rep/kalkasyz_qazaq_tili/main/dist/';
+const refreshPeriod=5*60*1000;
+let archiveBase=0,updatesPending=null,checkedAt=0;
+function mergeUpdates(rows) {
+  if(!Array.isArray(rows))return false;
+  const valid=p=>p&&Number.isSafeInteger(p.id)&&p.id>archiveBase&&
+    typeof p.text==='string'&&p.text.length<=32768&&typeof p.local==='boolean'&&(!p.local||p.media==='photo')&&
+    typeof p.media==='string'&&(p.media===''||p.media==='other'||Object.hasOwn(mediaLabels,p.media))&&
+    typeof p.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&Number.isFinite(Date.parse(p.date));
+  if(!rows.every(valid)||new Set(rows.map(row=>row.id)).size!==rows.length)return false;
+  let changed=false;
+  for(const {id,text,date,media,local} of rows){
+    const old=postMap.get(id);
+    if(old&&old.text===text&&old.date===date&&old.media===media&&old.local===local)continue;
+    const post={id,text,date,media,local,remote:true};
+    postMap.set(id,post);
+    postSearch.set(id,lang.fold(lang.normalize(postContent(post))));
+    changed=true;
+  }
+  if(changed){
+    window.channelPosts=[...postMap.values()].sort((a,b)=>b.id-a.id);
+    archiveYears=[...new Set(channelPosts.map(p=>p.date.slice(0,4)))].sort().reverse();
+  }
+  return changed;
+}
+function checkUpdates(){
+  if(!postMap||updatesPending||typeof fetch!=='function'||!/^https?:$/.test(location.protocol))return;
+  if(Date.now()-checkedAt<refreshPeriod-1000)return;
+  checkedAt=Date.now();
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),10000);
+  let changed=false;
+  updatesPending=fetch(updateRoot+'data/updates.json',{
+    credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal
+  }).then(async response=>{
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    const rows=await response.json();
+    changed=mergeUpdates(rows);
+    // Bound the offline cache to leave space for saved words and quiz scores.
+    if(changed&&JSON.stringify(rows).length<500000)write('archive-cache',rows);
+  }).catch(()=>{
+    // The installed archive and previously fetched posts remain usable.
+    checkedAt=0;
+  }).finally(()=>{
+    clearTimeout(timer);
+    updatesPending=null;
+    if(posting()&&(changed||(archiveYear&&!archiveYears.includes(archiveYear))))refreshResults();
+  });
+}
+function refreshVisibleArchive(){
+  if(posting()&&!document.hidden)checkUpdates();
+}
+
 function loadPosts() {
   if(!archiveReady)archiveReady=new Promise((resolve,reject)=>{
     function prepare(){
       postMap=new Map(channelPosts.map(p=>[p.id,p]));
       postSearch=new Map(channelPosts.map(p=>[p.id,lang.fold(lang.normalize(postContent(p)))]));
       archiveYears=[...new Set(channelPosts.map(p=>p.date.slice(0,4)))].sort().reverse();
+      archiveBase=channelPosts[0]?.id||0;
+      if(typeof fetch==='function'&&/^https?:$/.test(location.protocol)){
+        mergeUpdates(read('archive-cache',[]));
+        checkUpdates();
+        setInterval(refreshVisibleArchive,refreshPeriod);
+        document.addEventListener('visibilitychange',refreshVisibleArchive);
+        window.addEventListener('online',refreshVisibleArchive);
+      }
       resolve();
     }
     if(window.channelPosts)return prepare();
@@ -379,6 +441,7 @@ function intro(title,subtitle='',extra=''){
   return `<section class="intro${extra?' with-search':''}"><div class="wrap"><div class="heading-copy">${headingArt}<h1>${title}</h1>${subtitle?`<p>${subtitle}</p>`:''}</div>${extra?`<div class="search-dock">${extra}</div>`:''}</div></section>`;
 }
 function browsePage() {
+  if(posting()&&postMap)checkUpdates();
   let banner=route==='dictionary'?makeHero():route==='archive'?
     intro('Мұрағат','',searchBox('Сөз не жазба нөмірі','Мұрағаттан сөз, тіркес немесе жазба нөмірі бойынша іздеу')):
     intro('Сақталғандар','Бетбелгілер осы браузерде сақталады.',saved.size?searchBox('Сақталғандардан іздеу'):'');
@@ -417,7 +480,7 @@ function getPosts() {
 }
 function refreshResults(append=false) {
   if(!$('#items'))return;
-  if(archiveYear&&postMap&&!archiveYears.includes(archiveYear))archiveYear='';
+  if(archiveYear&&postMap&&!updatesPending&&!archiveYears.includes(archiveYear))archiveYear='';
   syncPickers();
   const posts=posting();
   $('.columns').hidden=true;
@@ -512,7 +575,8 @@ function dateOf(p){
   const [year,month,day]=p.date.split('-');
   return `${Number(day)} ${months[month-1]} ${year}`;
 }
-const photo=p=>p.local?'assets/channel/'+p.id+'.jpg':archiveUrl+'/media/images/'+p.id+'.jpg';
+const hasPhoto=p=>p.media==='photo'&&(!p.remote||p.local);
+const photo=p=>p.local?(p.remote?updateRoot:'')+'assets/channel/'+p.id+'.jpg':archiveUrl+'/media/images/'+p.id+'.jpg';
 // An image description doubles as searchable text when there is no caption.
 const imageDescriptions={4663:'«Қазақтық тіл» мен «Қазақ тілі» туралы карикатура'};
 const postContent=p=>p.text||imageDescriptions[p.id]||'';
@@ -557,7 +621,7 @@ function postPreview(p){
   return postExcerpt(text.replace(/\s+/g,' '),true);
 }
 function postCard(p){
-  const thumb=p.media==='photo'?`<span class="thumb"><img loading="lazy" src="${photo(p)}" alt=""></span>`:'';
+  const thumb=hasPhoto(p)?`<span class="thumb"><img loading="lazy" src="${photo(p)}" alt=""></span>`:'';
   const type=p.media?`<span class="post-type">${esc(mediaLabels[p.media]||'Медиа')}</span>`:'';
   return `<article class="post-card">
     <button data-action="open" data-key="p${p.id}" class="post-title">
@@ -620,14 +684,16 @@ function openDetail(key) {
   }
   if(/^p\d+$/.test(key)) {
     setAddress(key);
-    if(!postMap){
+    const id=Number(key.slice(1));
+    if(!postMap||(!postMap.has(id)&&updatesPending)){
       showDialog('Мұрағат','<p>Жазба жүктеліп жатыр…</p>');
-      loadPosts().then(()=>{if(sharedKey===key)openDetail(key)}).catch(()=>showDialog('Мұрағат','<p>Жазба жүктелмеді. '+external(telegram(key.slice(1)),'Telegram-нан оқу')+'</p>'));
+      const waiting=postMap?updatesPending:loadPosts();
+      waiting.then(()=>{if(sharedKey===key)openDetail(key)}).catch(()=>showDialog('Мұрағат','<p>Жазба жүктелмеді. '+external(telegram(key.slice(1)),'Telegram-нан оқу')+'</p>'));
       return;
     }
-    const p=postMap.get(Number(key.slice(1)));
+    const p=postMap.get(id);
     if(p){
-      const isPhoto=p.media==='photo';
+      const isPhoto=hasPhoto(p);
       const media=isPhoto?`<button class="full-photo" data-action="zoom" aria-pressed="false" aria-label="Сурет өлшемін өзгерту"><img alt="${esc(imageDescriptions[p.id]||`№${p.id} жазбасының суреті`)}" src="${photo(p)}"><span>${ico('ZoomIn')}</span></button>`:'';
       const linkText=isPhoto?'Telegram-нан оқу':mediaAction(p);
       showDialog(dateOf(p),`${media}
@@ -658,7 +724,7 @@ async function showSource(details) {
   try {
     await loadPosts();
     const p=postMap.get(id);
-    txt.innerHTML=`${p?.text?`<p class="full-text">${esc(popupText(p.text))}</p>`:''}${p?.media==='photo'?`<img loading="lazy" src="${photo(p)}" alt="Жазбадағы сурет">`:''}
+    txt.innerHTML=`${p?.text?`<p class="full-text">${esc(popupText(p.text))}</p>`:''}${p&&hasPhoto(p)?`<img loading="lazy" src="${photo(p)}" alt="Жазбадағы сурет">`:''}
       ${external(telegram(id),'Түпнұсқаны Telegram-нан оқу')}`;
   }catch{txt.innerHTML=external(telegram(id),'Telegram-нан оқу')}
 }
@@ -670,7 +736,7 @@ function about() {
     <p>Бір тілдегі тіркестің құрылымын екінші тілге сол күйі көшіргенде калька пайда болады. Мәселен, орысша «большой опыт» дегенді сөзбе-сөз аударсақ, «үлкен тәжірибе» шығады. Қазақша «тәжірибесі мол» дейміз.</p>
     <h3>Дереккөздер</h3>
     <p>Сөздікке ${external('https://github.com/kosbay/kazakh-language-without-calque','Орынбасар Қосбай жинаған мысалдардың')} бір бөлігі өңделіп енгізілді (${external('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')}). Жаттығулар мен қысқаша түсіндірмелер осы сайтқа арнап жазылды.</p>
-    <p>Мұрағатқа ${external(archiveUrl,'ашық мұрағаттағы')} ${external('https://github.com/Azamaperdeev05/kalkastop-archive','мәтіндер мен суреттер')} және арнаның кейінгі жазбалары енді. Соңғы жазба – №4663.</p>
+    <p>Мұрағатқа ${external(archiveUrl,'ашық мұрағаттағы')} ${external('https://github.com/Azamaperdeev05/kalkastop-archive','мәтіндер мен суреттер')} және арнаның кейінгі жазбалары енді.</p>
     <h3>Мәтінді тексеру</h3>
     <p>Тексергіш сөздіктегі үлгілерді ғана табады. Баламаны сөйлемнің мағынасына қарай таңдаңыз. Мәтініңіз серверге жіберілмейді. Бетбелгілер мен ең жоғары ұпайыңыз осы браузерде сақталады.</p></div>`);
 }
