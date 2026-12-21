@@ -4,12 +4,15 @@ const css=require("css-tree"),vm=require("node:vm");
 const root=__dirname+'/../dist/';
 const read=p=>fs.readFileSync(root+p,'utf8');
 const ast=css.parse(read('style.css'));
-for(const width of [320,360,375,390,412,415,416,430,480,540,600,680,681,768,820,821,1000,1001,1200]){
+for(const width of [320,360,375,390,412,415,416,430,480,540,600,680,681,736,737,768,820,821,960,1000,1001,1200,1440]){
  const rules=ast.children.toArray().map(r=>{
   if(r.type==='Atrule'&&r.name==='media'){
    const pre=css.generate(r.prelude);
    if(!/width/.test(pre)||/height/.test(pre))return '';
-   if(![...pre.matchAll(/(min|max)-width:(\d+)px/g)].every(([,kind,w])=>kind==='min'?width>=+w:width<=+w))return '';
+   if(![...pre.matchAll(/(min|max)-width:([\d.]+)(px|em)/g)].every(([,kind,w,unit])=>{
+     const limit=Number(w)*(unit==='em'?16:1);
+     return kind==='min'?width>=limit:width<=limit;
+   }))return '';
    return r.block.children.toArray().map(rule=>css.generate(rule)).join('\n');
   }
   return css.generate(r);
@@ -22,6 +25,12 @@ for(const width of [320,360,375,390,412,415,416,430,480,540,600,680,681,768,820,
  const style=w.document.createElement("style");style.textContent=rules;w.document.head.append(style);
  for(const name of ['assets/icons.js','data/entries.js','engine.js','app.js'])vm.runInContext(read(name),dom.getInternalVMContext(),{filename:name});
  const $=s=>w.document.querySelector(s),prop=(s,p)=>w.getComputedStyle($(s))[p];
+ assert.equal(prop('#menubtn','display'),width<=1000?'flex':'none');
+ assert.equal(prop('#nav','display'),width<=1000?'none':'flex');
+ if(width<=1000)$('#menubtn').click();
+ assert.notEqual(prop('#nav','display'),'none');
+ assert.equal(prop('#nav a[href="#support"]','display'),'flex');
+ if(width<=1000)$('#menubtn').click();
  const pinned=prop('.search-dock','position'), mode=prop('.filter-label','display'),chips=prop('.filters','display'), layout=prop('.card .pair','display');
  const photo=$('.hero .heading-copy .cover-photo img');
  assert.equal(photo.alt,'');

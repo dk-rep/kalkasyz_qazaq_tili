@@ -10,7 +10,7 @@ let lang=createLanguageTools(dict);
 const featured=window.entries.filter(d=>d.why);
 const cats={lexical:['Сөз қолданысы','BookOpen'],phrase:['Сөз тіркесі','MessageCircle'],grammar:['Грамматика','SpellCheck'],bureaucratic:['Кеңсе тілі','BriefcaseBusiness'],'word-order':['Сөз тәртібі','AlignLeft'],spelling:['Емле','PenLine'],style:['Стиль','Feather']};
 const mediaLabels={photo:'Сурет',video:'Бейне',audio:'Аудио',document:'Құжат',web_page:'Сілтеме',sticker:'Стикер',poll:'Сауалнама',other:'Медиа'};
-const titles={dictionary:'Сөздік',saved:'Сақталғандар',check:'Мәтінді тексеру',archive:'Мұрағат',quiz:'Жаттығу',author:'Жоба авторы'};
+const titles={dictionary:'Сөздік',saved:'Сақталғандар',check:'Мәтінді тексеру',archive:'Мұрағат',quiz:'Жаттығу',author:'Жоба авторы',support:'Қолдау'};
 const main=$('main'),dialog=$('#detail'),pickerPanel=$('#picker-panel');
 const hero=$('.hero').cloneNode(true);
 const headingArt=$('.cover-photo',hero).outerHTML;
@@ -1015,8 +1015,12 @@ function page() {
   limit=restoring?savedReturn.limit:12;
   if(route==='check')checkPage();
   else if(route==='quiz')showQuiz();
-  else if(route==='author'){
-    main.replaceChildren($('#author-page').content.cloneNode(true));
+  else if(route==='author'||route==='support'){
+    main.replaceChildren($('#'+route+'-page').content.cloneNode(true));
+    if(route==='support'){
+      const portrait=$('.author-photo',$('#author-page').content);
+      $('.support-page').append(portrait.cloneNode(true));
+    }
     handleIcons();
   }else browsePage();
   scrollTo(0,0);
